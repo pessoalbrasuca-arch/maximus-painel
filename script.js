@@ -1,4 +1,3 @@
-
 const STORAGE_KEY = "maximus_v21";
 
 const padrao = {
@@ -11,6 +10,7 @@ const padrao = {
     cor: "#9147ff",
     blocos: [],
     jogosPersonalizados: [],
+    atividades: [],
     foto: "",
     fundo: "padrao",
     musica: "",
@@ -57,6 +57,8 @@ const jogosOriginais = [
     }
 ];
 
+/* ARMAZENAMENTO */
+
 function carregarConfiguracoes() {
     try {
         const salvas = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -67,6 +69,9 @@ function carregarConfiguracoes() {
             blocos: Array.isArray(salvas?.blocos) ? salvas.blocos : [],
             jogosPersonalizados: Array.isArray(salvas?.jogosPersonalizados)
                 ? salvas.jogosPersonalizados
+                : [],
+            atividades: Array.isArray(salvas?.atividades)
+                ? salvas.atividades
                 : []
         };
     } catch {
@@ -101,6 +106,59 @@ function validarEndereco(valor) {
     }
 }
 
+/* HISTÓRICO DE ATIVIDADES */
+
+function registrarAtividade(texto, icone = "activity") {
+    configuracoes.atividades.unshift({
+        id: Date.now().toString(),
+        texto,
+        icone,
+        data: new Date().toISOString()
+    });
+
+    configuracoes.atividades = configuracoes.atividades.slice(0, 8);
+    salvarConfiguracoes();
+}
+
+function formatarTempo(data) {
+    const dataAtividade = new Date(data);
+
+    if (Number.isNaN(dataAtividade.getTime())) {
+        return "Atividade registrada";
+    }
+
+    return dataAtividade.toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+function renderizarAtividades() {
+    if (!configuracoes.atividades.length) {
+        return `
+            <div class="empty-activity">
+                <i data-lucide="clock-3"></i>
+                <p>Suas atividades aparecerão aqui conforme você utilizar o MAXIMUS.</p>
+            </div>
+        `;
+    }
+
+    return configuracoes.atividades.map(atividade => `
+        <div class="activity-item">
+            <div class="activity-icon">
+                <i data-lucide="${escaparHTML(atividade.icone || "activity")}"></i>
+            </div>
+
+            <div class="activity-text">
+                <strong>${escaparHTML(atividade.texto)}</strong>
+                <small>${formatarTempo(atividade.data)}</small>
+            </div>
+        </div>
+    `).join("");
+}
+
 /* SONS */
 
 function tocarSom(tipo = "clique") {
@@ -127,7 +185,10 @@ function tocarSom(tipo = "clique") {
         oscilador.frequency.value = frequencias[tipo] || 520;
 
         volume.gain.setValueAtTime(0.055, audioContext.currentTime);
-        volume.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.13);
+        volume.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioContext.currentTime + 0.13
+        );
 
         oscilador.connect(volume);
         volume.connect(audioContext.destination);
@@ -160,14 +221,17 @@ function notificar(texto, tipo = "sucesso") {
 }
 
 function mostrarNotificacoes() {
-    notificar("Bem-vindo ao MAXIMUS 3.0!");
+    notificar("Bem-vindo ao MAXIMUS 2.1!");
 }
 
 /* RELÓGIO */
 
 function atualizarRelogio() {
     const elemento = document.getElementById("clock");
-    if (elemento) elemento.textContent = new Date().toLocaleTimeString("pt-BR");
+
+    if (elemento) {
+        elemento.textContent = new Date().toLocaleTimeString("pt-BR");
+    }
 }
 
 /* FUNDO */
@@ -176,12 +240,17 @@ function aplicarFundo() {
     const fundo = configuracoes.fundo;
 
     if (fundos[fundo] !== undefined) {
-        document.body.style.setProperty("--wallpaper", fundos[fundo] || "none");
+        document.body.style.setProperty(
+            "--wallpaper",
+            fundos[fundo] || "none"
+        );
     } else if (
         typeof fundo === "string" &&
-        (fundo.startsWith("data:image/") ||
-         fundo.startsWith("https://") ||
-         fundo.startsWith("http://"))
+        (
+            fundo.startsWith("data:image/") ||
+            fundo.startsWith("https://") ||
+            fundo.startsWith("http://")
+        )
     ) {
         document.body.style.setProperty("--wallpaper", `url("${fundo}")`);
     } else {
@@ -194,7 +263,9 @@ function atualizarAvatar() {
     if (!avatar) return;
 
     if (configuracoes.foto) {
-        avatar.innerHTML = `<img src="${configuracoes.foto}" alt="Foto de perfil">`;
+        avatar.innerHTML = `
+            <img src="${configuracoes.foto}" alt="Foto de perfil">
+        `;
     } else {
         avatar.textContent = configuracoes.inicial;
     }
@@ -202,17 +273,39 @@ function atualizarAvatar() {
 
 function atualizarPerfil() {
     const nome = document.getElementById("sidebar-name");
-    if (nome) nome.textContent = configuracoes.nome;
+
+    if (nome) {
+        nome.textContent = configuracoes.nome;
+    }
+
     atualizarAvatar();
 }
 
 function aplicarConfiguracoes() {
-    document.documentElement.style.setProperty("--accent", configuracoes.cor);
-    document.documentElement.style.setProperty("--accent-light", configuracoes.cor);
+    document.documentElement.style.setProperty(
+        "--accent",
+        configuracoes.cor
+    );
 
-    document.body.classList.toggle("sem-animacoes", !configuracoes.animacoes);
-    document.body.classList.toggle("sem-brilho", !configuracoes.brilho);
-    document.body.classList.toggle("tema-claro", configuracoes.tema === "claro");
+    document.documentElement.style.setProperty(
+        "--accent-light",
+        configuracoes.cor
+    );
+
+    document.body.classList.toggle(
+        "sem-animacoes",
+        !configuracoes.animacoes
+    );
+
+    document.body.classList.toggle(
+        "sem-brilho",
+        !configuracoes.brilho
+    );
+
+    document.body.classList.toggle(
+        "tema-claro",
+        configuracoes.tema === "claro"
+    );
 
     aplicarFundo();
     atualizarPerfil();
@@ -225,7 +318,9 @@ function aplicarConfiguracoes() {
             : '<i data-lucide="volume-x"></i>';
     }
 
-    if (window.lucide) lucide.createIcons();
+    if (window.lucide) {
+        lucide.createIcons();
+    }
 }
 
 /* IMAGENS */
@@ -249,23 +344,41 @@ function prepararImagem(arquivo) {
 
             imagem.onload = () => {
                 const limite = 1000;
-                const proporcao = Math.min(1, limite / Math.max(imagem.width, imagem.height));
+
+                const proporcao = Math.min(
+                    1,
+                    limite / Math.max(imagem.width, imagem.height)
+                );
 
                 const canvas = document.createElement("canvas");
+
                 canvas.width = Math.round(imagem.width * proporcao);
                 canvas.height = Math.round(imagem.height * proporcao);
 
                 const contexto = canvas.getContext("2d");
-                contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+
+                contexto.drawImage(
+                    imagem,
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height
+                );
 
                 resolve(canvas.toDataURL("image/jpeg", 0.78));
             };
 
-            imagem.onerror = () => reject(new Error("Não foi possível abrir essa imagem."));
+            imagem.onerror = () => {
+                reject(new Error("Não foi possível abrir essa imagem."));
+            };
+
             imagem.src = leitor.result;
         };
 
-        leitor.onerror = () => reject(new Error("Erro ao ler a imagem."));
+        leitor.onerror = () => {
+            reject(new Error("Erro ao ler a imagem."));
+        };
+
         leitor.readAsDataURL(arquivo);
     });
 }
@@ -274,25 +387,36 @@ function prepararImagem(arquivo) {
 
 function escolherFotoPerfil(evento) {
     const arquivo = evento.target.files[0];
+
     if (!arquivo) return;
 
     prepararImagem(arquivo)
         .then(imagem => {
             configuracoes.foto = imagem;
+
             salvarConfiguracoes();
             aplicarConfiguracoes();
+
+            registrarAtividade("Foto de perfil atualizada", "user-round");
+
             mudarPagina("perfil");
             notificar("Foto de perfil atualizada!");
         })
-        .catch(erro => notificar(erro.message, "aviso"));
+        .catch(erro => {
+            notificar(erro.message, "aviso");
+        });
 
     evento.target.value = "";
 }
 
 function removerFotoPerfil() {
     configuracoes.foto = "";
+
     salvarConfiguracoes();
     aplicarConfiguracoes();
+
+    registrarAtividade("Foto de perfil removida", "user-round");
+
     mudarPagina("perfil");
     notificar("Foto removida!");
 }
@@ -301,14 +425,20 @@ function removerFotoPerfil() {
 
 function renderizarBlocos() {
     if (!configuracoes.blocos.length) {
-        return `<p class="help-text">Você ainda não criou blocos personalizados.</p>`;
+        return `
+            <p class="help-text">
+                Você ainda não criou blocos personalizados.
+            </p>
+        `;
     }
 
     return configuracoes.blocos.map(bloco => `
         <div class="custom-block">
             <h3>${escaparHTML(bloco.titulo)}</h3>
             <p>${escaparHTML(bloco.texto)}</p>
-            <button class="delete-button" onclick="excluirBloco('${escaparHTML(bloco.id)}')">
+
+            <button class="delete-button"
+                onclick="excluirBloco('${escaparHTML(bloco.id)}')">
                 Excluir bloco
             </button>
         </div>
@@ -333,13 +463,22 @@ function adicionarBloco(evento) {
     });
 
     salvarConfiguracoes();
+
+    registrarAtividade(`Bloco "${titulo}" criado`, "layout-grid");
+
     notificar("Bloco criado!");
     mudarPagina("inicio");
 }
 
 function excluirBloco(id) {
-    configuracoes.blocos = configuracoes.blocos.filter(bloco => bloco.id !== id);
+    configuracoes.blocos = configuracoes.blocos.filter(
+        bloco => bloco.id !== id
+    );
+
     salvarConfiguracoes();
+
+    registrarAtividade("Um bloco personalizado foi excluído", "trash-2");
+
     notificar("Bloco excluído.");
     mudarPagina("inicio");
 }
@@ -348,25 +487,36 @@ function excluirBloco(id) {
 
 function selecionarFundo(nome) {
     configuracoes.fundo = nome;
+
     salvarConfiguracoes();
     aplicarFundo();
+
+    registrarAtividade("Plano de fundo alterado", "image");
+
     mudarPagina("aparencia");
     notificar("Plano de fundo atualizado!");
 }
 
 function escolherFundo(evento) {
     const arquivo = evento.target.files[0];
+
     if (!arquivo) return;
 
     prepararImagem(arquivo)
         .then(imagem => {
             configuracoes.fundo = imagem;
+
             salvarConfiguracoes();
             aplicarFundo();
+
+            registrarAtividade("Imagem de fundo personalizada", "image");
+
             mudarPagina("aparencia");
             notificar("Plano de fundo atualizado!");
         })
-        .catch(erro => notificar(erro.message, "aviso"));
+        .catch(erro => {
+            notificar(erro.message, "aviso");
+        });
 
     evento.target.value = "";
 }
@@ -383,16 +533,24 @@ function usarFundoURL(evento) {
     }
 
     configuracoes.fundo = endereco;
+
     salvarConfiguracoes();
     aplicarFundo();
+
+    registrarAtividade("Plano de fundo alterado por URL", "image");
+
     mudarPagina("aparencia");
     notificar("Fundo atualizado!");
 }
 
 function removerFundo() {
     configuracoes.fundo = "padrao";
+
     salvarConfiguracoes();
     aplicarFundo();
+
+    registrarAtividade("Plano de fundo original restaurado", "image");
+
     mudarPagina("aparencia");
     notificar("Fundo original restaurado.");
 }
@@ -402,7 +560,9 @@ function removerFundo() {
 function criarPlayerMusica(valor) {
     const entrada = valor.trim();
 
-    if (!entrada) throw new Error("Digite um link ou ID.");
+    if (!entrada) {
+        throw new Error("Digite um link ou ID.");
+    }
 
     if (entrada.startsWith("yt:")) {
         const id = entrada.slice(3).trim();
@@ -469,7 +629,8 @@ function criarPlayerMusica(valor) {
     const dominio = url.hostname.replace(/^www\./, "").toLowerCase();
 
     if (
-        ["youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"].includes(dominio)
+        ["youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"]
+            .includes(dominio)
     ) {
         const playlist = url.searchParams.get("list");
         let id = null;
@@ -520,7 +681,15 @@ function criarPlayerMusica(valor) {
 
         const tipo = partes[0];
         const id = partes[1];
-        const tipos = ["track", "playlist", "album", "artist", "episode", "show"];
+
+        const tipos = [
+            "track",
+            "playlist",
+            "album",
+            "artist",
+            "episode",
+            "show"
+        ];
 
         if (!tipos.includes(tipo) || !/^[a-zA-Z0-9]{22}$/.test(id || "")) {
             throw new Error("Link ou ID do Spotify inválido.");
@@ -528,7 +697,9 @@ function criarPlayerMusica(valor) {
 
         return {
             plataforma: "Spotify",
-            nome: tipo === "track" ? "Música do Spotify" : `Conteúdo do Spotify (${tipo})`,
+            nome: tipo === "track"
+                ? "Música do Spotify"
+                : `Conteúdo do Spotify (${tipo})`,
             endereco: `https://open.spotify.com/embed/${tipo}/${id}`
         };
     }
@@ -544,7 +715,10 @@ function criarPlayerMusica(valor) {
     if (dominio === "deezer.com" || dominio === "dzr.page.link") {
         const partes = url.pathname.split("/").filter(Boolean);
         const tipos = ["track", "album", "playlist", "episode"];
-        const indice = partes.findIndex(parte => tipos.includes(parte));
+
+        const indice = partes.findIndex(
+            parte => tipos.includes(parte)
+        );
 
         if (indice >= 0 && /^\d+$/.test(partes[indice + 1] || "")) {
             const tipo = partes[indice];
@@ -610,12 +784,20 @@ function criarPlayerFixo() {
 
     barra.innerHTML = `
         <div style="min-width:110px;max-width:150px">
-            <strong style="display:block;color:#b98aff;font-size:12px">MAXIMUS MUSIC</strong>
-            <span id="maximus-music-name" style="font-size:11px;color:#ccc">Nenhuma música</span>
+            <strong style="display:block;color:#b98aff;font-size:12px">
+                MAXIMUS MUSIC
+            </strong>
+
+            <span id="maximus-music-name"
+                style="font-size:11px;color:#ccc">
+                Nenhuma música
+            </span>
         </div>
 
         <div id="maximus-music-player" style="flex:1;min-width:0">
-            <span style="font-size:12px;color:#aaa">Adicione uma música no menu MAXIMUS Music.</span>
+            <span style="font-size:12px;color:#aaa">
+                Adicione uma música no menu MAXIMUS Music.
+            </span>
         </div>
 
         <button id="maximus-music-stop" type="button"
@@ -626,7 +808,8 @@ function criarPlayerFixo() {
 
     document.body.appendChild(barra);
 
-    document.getElementById("maximus-music-stop").addEventListener("click", removerMusica);
+    document.getElementById("maximus-music-stop")
+        .addEventListener("click", removerMusica);
 
     document.body.style.paddingBottom = "190px";
 }
@@ -641,11 +824,13 @@ function mostrarMusicaFixa() {
 
     if (!configuracoes.musica) {
         nome.textContent = "Nenhuma música";
+
         area.innerHTML = `
             <span style="font-size:12px;color:#aaa">
                 Adicione uma música no menu MAXIMUS Music.
             </span>
         `;
+
         return;
     }
 
@@ -653,8 +838,13 @@ function mostrarMusicaFixa() {
 
     let altura = "152px";
 
-    if (configuracoes.musicaPlataforma === "YouTube") altura = "152px";
-    if (configuracoes.musicaPlataforma === "Spotify") altura = "152px";
+    if (configuracoes.musicaPlataforma === "YouTube") {
+        altura = "152px";
+    }
+
+    if (configuracoes.musicaPlataforma === "Spotify") {
+        altura = "152px";
+    }
 
     area.innerHTML = `
         <iframe
@@ -683,6 +873,11 @@ function salvarMusica(evento) {
         salvarConfiguracoes();
         mostrarMusicaFixa();
 
+        registrarAtividade(
+            `${player.plataforma} adicionado ao player`,
+            "music"
+        );
+
         notificar(`${player.plataforma} adicionado!`);
         mudarPagina("musica");
     } catch (erro) {
@@ -697,6 +892,8 @@ function removerMusica() {
 
     salvarConfiguracoes();
     mostrarMusicaFixa();
+
+    registrarAtividade("Música removida do player", "music");
 
     notificar("Música parada.");
     mudarPagina("musica");
@@ -720,6 +917,8 @@ function salvarPerfil(evento) {
     salvarConfiguracoes();
     aplicarConfiguracoes();
 
+    registrarAtividade("Nome do perfil atualizado", "user-round");
+
     notificar("Perfil atualizado!");
     mudarPagina("perfil");
 }
@@ -733,40 +932,62 @@ function configurarControles() {
     const tema = document.getElementById("tema");
     const cor = document.getElementById("cor");
 
-    if (som) som.addEventListener("change", evento => {
-        configuracoes.som = evento.target.checked;
-        salvarConfiguracoes();
-        aplicarConfiguracoes();
-        if (configuracoes.som) tocarSom("sucesso");
-    });
+    if (som) {
+        som.addEventListener("change", evento => {
+            configuracoes.som = evento.target.checked;
 
-    if (animacoes) animacoes.addEventListener("change", evento => {
-        configuracoes.animacoes = evento.target.checked;
-        salvarConfiguracoes();
-        aplicarConfiguracoes();
-        notificar("Animações atualizadas!");
-    });
+            salvarConfiguracoes();
+            aplicarConfiguracoes();
 
-    if (brilho) brilho.addEventListener("change", evento => {
-        configuracoes.brilho = evento.target.checked;
-        salvarConfiguracoes();
-        aplicarConfiguracoes();
-        notificar("Brilho atualizado!");
-    });
+            if (configuracoes.som) {
+                tocarSom("sucesso");
+            }
+        });
+    }
 
-    if (tema) tema.addEventListener("change", evento => {
-        configuracoes.tema = evento.target.checked ? "claro" : "escuro";
-        salvarConfiguracoes();
-        aplicarConfiguracoes();
-        notificar("Tema atualizado!");
-    });
+    if (animacoes) {
+        animacoes.addEventListener("change", evento => {
+            configuracoes.animacoes = evento.target.checked;
 
-    if (cor) cor.addEventListener("change", evento => {
-        configuracoes.cor = evento.target.value;
-        salvarConfiguracoes();
-        aplicarConfiguracoes();
-        notificar("Cor atualizada!");
-    });
+            salvarConfiguracoes();
+            aplicarConfiguracoes();
+
+            notificar("Animações atualizadas!");
+        });
+    }
+
+    if (brilho) {
+        brilho.addEventListener("change", evento => {
+            configuracoes.brilho = evento.target.checked;
+
+            salvarConfiguracoes();
+            aplicarConfiguracoes();
+
+            notificar("Brilho atualizado!");
+        });
+    }
+
+    if (tema) {
+        tema.addEventListener("change", evento => {
+            configuracoes.tema = evento.target.checked ? "claro" : "escuro";
+
+            salvarConfiguracoes();
+            aplicarConfiguracoes();
+
+            notificar("Tema atualizado!");
+        });
+    }
+
+    if (cor) {
+        cor.addEventListener("change", evento => {
+            configuracoes.cor = evento.target.value;
+
+            salvarConfiguracoes();
+            aplicarConfiguracoes();
+
+            notificar("Cor atualizada!");
+        });
+    }
 }
 
 /* BIBLIOTECA DE JOGOS */
@@ -780,11 +1001,16 @@ function abrirJogo(nome) {
     }
 
     window.open(jogo.endereco, "_blank", "noopener,noreferrer");
+
+    registrarAtividade(`Você abriu ${jogo.nome}`, "gamepad-2");
+
     notificar("Abrindo página oficial do jogo!");
 }
 
 function abrirJogoPersonalizado(id) {
-    const jogo = configuracoes.jogosPersonalizados.find(item => item.id === id);
+    const jogo = configuracoes.jogosPersonalizados.find(
+        item => item.id === id
+    );
 
     if (!jogo) {
         notificar("Jogo não encontrado.", "aviso");
@@ -799,6 +1025,9 @@ function abrirJogoPersonalizado(id) {
     }
 
     window.open(endereco, "_blank", "noopener,noreferrer");
+
+    registrarAtividade(`Você abriu ${jogo.nome}`, "gamepad-2");
+
     notificar(`Abrindo ${jogo.nome}!`);
 }
 
@@ -837,15 +1066,23 @@ function adicionarJogo(evento) {
     });
 
     salvarConfiguracoes();
+
+    registrarAtividade(`Jogo "${nome}" adicionado`, "gamepad-2");
+
     notificar("Jogo adicionado à biblioteca!");
     mudarPagina("jogos");
 }
 
 function excluirJogo(id) {
     configuracoes.jogosPersonalizados =
-        configuracoes.jogosPersonalizados.filter(jogo => jogo.id !== id);
+        configuracoes.jogosPersonalizados.filter(
+            jogo => jogo.id !== id
+        );
 
     salvarConfiguracoes();
+
+    registrarAtividade("Um jogo foi removido da biblioteca", "trash-2");
+
     notificar("Jogo removido da biblioteca.");
     mudarPagina("jogos");
 }
@@ -856,10 +1093,13 @@ function renderizarJogos() {
             <div class="game-art ${jogo.classe}">
                 <i data-lucide="${jogo.icone}"></i>
             </div>
+
             <div class="game-info">
                 <h3>${escaparHTML(jogo.nome)}</h3>
                 <p>${escaparHTML(jogo.descricao)}</p>
-                <button class="action-button" onclick="abrirJogo('${jogo.id}')">
+
+                <button class="action-button"
+                    onclick="abrirJogo('${jogo.id}')">
                     Abrir ${escaparHTML(jogo.nome)}
                 </button>
             </div>
@@ -875,14 +1115,18 @@ function renderizarJogos() {
             ">
                 ${jogo.imagem ? "" : '<i data-lucide="gamepad-2"></i>'}
             </div>
+
             <div class="game-info">
                 <h3>${escaparHTML(jogo.nome)}</h3>
                 <p>${escaparHTML(jogo.descricao)}</p>
+
                 <button class="action-button"
                     onclick="abrirJogoPersonalizado('${escaparHTML(jogo.id)}')">
                     Abrir jogo
                 </button>
-                <button class="delete-button" style="width:100%;margin-top:9px"
+
+                <button class="delete-button"
+                    style="width:100%;margin-top:9px"
                     onclick="excluirJogo('${escaparHTML(jogo.id)}')">
                     Remover jogo
                 </button>
@@ -893,7 +1137,218 @@ function renderizarJogos() {
     return originais + personalizados;
 }
 
-/* PÁGINAS */
+/* NOVO DASHBOARD */
+
+function renderizarInicio() {
+    const totalJogos =
+        jogosOriginais.length + configuracoes.jogosPersonalizados.length;
+
+    const totalBlocos = configuracoes.blocos.length;
+
+    const statusMusica = configuracoes.musica
+        ? configuracoes.musicaPlataforma || "Ativo"
+        : "Desativado";
+
+    return `
+        <section class="dashboard-welcome">
+            <div class="welcome-content">
+                <span class="banner-label">MAXIMUS COMMUNITY · 2.1</span>
+
+                <h1>
+                    QUEM NÃO XITA,<br>
+                    <span>NÃO BRILHA.</span>
+                </h1>
+
+                <p>
+                    Bem-vindo de volta, ${escaparHTML(configuracoes.nome)}.
+                    Seu espaço gamer começa aqui.
+                </p>
+
+                <button class="welcome-button"
+                    onclick="mudarPagina('jogos')">
+                    <i data-lucide="gamepad-2"></i>
+                    Explorar biblioteca
+                </button>
+            </div>
+
+            <div class="welcome-symbol">
+                <i data-lucide="zap"></i>
+            </div>
+        </section>
+
+        <div class="section-heading">
+            <h2>Visão geral</h2>
+            <p>RESUMO DO SEU PAINEL</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-top">
+                    Jogos na biblioteca
+                    <span class="stat-icon">
+                        <i data-lucide="gamepad-2"></i>
+                    </span>
+                </div>
+                <h3>${totalJogos}</h3>
+                <p>Seus jogos disponíveis</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    Blocos personalizados
+                    <span class="stat-icon">
+                        <i data-lucide="layout-grid"></i>
+                    </span>
+                </div>
+                <h3>${totalBlocos}</h3>
+                <p>Blocos criados por você</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    Sistema
+                    <span class="stat-icon">
+                        <i data-lucide="activity"></i>
+                    </span>
+                </div>
+                <h3>Online</h3>
+                <p>Painel funcionando</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    MAXIMUS Music
+                    <span class="stat-icon">
+                        <i data-lucide="music-2"></i>
+                    </span>
+                </div>
+                <h3 style="font-size:19px">${escaparHTML(statusMusica)}</h3>
+                <p>${configuracoes.musica ? "Player configurado" : "Nenhuma música adicionada"}</p>
+            </div>
+        </div>
+
+        <div class="section-heading">
+            <h2>Acesso rápido</h2>
+            <p>SEUS ATALHOS</p>
+        </div>
+
+        <div class="quick-grid">
+            <button class="quick-card" onclick="mudarPagina('jogos')">
+                <span class="quick-icon">
+                    <i data-lucide="gamepad-2"></i>
+                </span>
+                <span class="quick-text">
+                    <strong>Biblioteca</strong>
+                    <small>Ver seus jogos</small>
+                </span>
+            </button>
+
+            <button class="quick-card" onclick="mudarPagina('perfil')">
+                <span class="quick-icon">
+                    <i data-lucide="user-round"></i>
+                </span>
+                <span class="quick-text">
+                    <strong>Meu perfil</strong>
+                    <small>Editar sua conta</small>
+                </span>
+            </button>
+
+            <button class="quick-card" onclick="mudarPagina('musica')">
+                <span class="quick-icon">
+                    <i data-lucide="music-2"></i>
+                </span>
+                <span class="quick-text">
+                    <strong>MAXIMUS Music</strong>
+                    <small>Abrir player</small>
+                </span>
+            </button>
+
+            <button class="quick-card" onclick="mudarPagina('config')">
+                <span class="quick-icon">
+                    <i data-lucide="settings"></i>
+                </span>
+                <span class="quick-text">
+                    <strong>Configurações</strong>
+                    <small>Personalizar painel</small>
+                </span>
+            </button>
+        </div>
+
+        <div class="section-heading">
+            <h2>MAXIMUS Music</h2>
+            <p>SEU PLAYER</p>
+        </div>
+
+        <div class="music-shortcut">
+            <div class="music-shortcut-info">
+                <span class="music-shortcut-icon">
+                    <i data-lucide="audio-lines"></i>
+                </span>
+
+                <div>
+                    <strong>
+                        ${escaparHTML(configuracoes.musicaNome || "Sua música começa aqui")}
+                    </strong>
+
+                    <small>
+                        ${configuracoes.musica
+                            ? `Conectado ao ${escaparHTML(configuracoes.musicaPlataforma)}`
+                            : "Adicione uma música ou playlist ao seu painel."}
+                    </small>
+                </div>
+            </div>
+
+            <button class="music-open" onclick="mudarPagina('musica')">
+                ${configuracoes.musica ? "Gerenciar player" : "Adicionar música"}
+            </button>
+        </div>
+
+        <div class="section-heading">
+            <h2>Atividade recente</h2>
+            <p>ÚLTIMAS AÇÕES</p>
+        </div>
+
+        <div class="activity-card">
+            ${renderizarAtividades()}
+        </div>
+
+        <div class="section-heading">
+            <h2>Meus blocos</h2>
+            <p>${totalBlocos} personalizados</p>
+        </div>
+
+        <div class="cards">
+            ${renderizarBlocos()}
+        </div>
+
+        <div class="section-heading">
+            <h2>Criar novo bloco</h2>
+            <p>PERSONALIZE SEU ESPAÇO</p>
+        </div>
+
+        <form class="form-card" id="bloco-form">
+            <label for="bloco-titulo">Nome do bloco</label>
+
+            <input id="bloco-titulo"
+                maxlength="35"
+                placeholder="Ex.: Meu espaço"
+                required>
+
+            <label for="bloco-texto">Descrição</label>
+
+            <input id="bloco-texto"
+                maxlength="100"
+                placeholder="Escreva uma descrição..."
+                required>
+
+            <button class="action-button" type="submit">
+                Criar bloco
+            </button>
+        </form>
+    `;
+}
+
+/* NAVEGAÇÃO ENTRE PÁGINAS */
 
 function mudarPagina(pagina) {
     const conteudo = document.getElementById("conteudo");
@@ -913,61 +1368,24 @@ function mudarPagina(pagina) {
     titulo.textContent = nomes[pagina] || "Início";
 
     document.querySelectorAll(".menu-button").forEach(botao => {
-        botao.classList.toggle("ativo", botao.dataset.page === pagina);
+        botao.classList.toggle(
+            "ativo",
+            botao.dataset.page === pagina
+        );
     });
 
     tocarSom("pagina");
 
     if (pagina === "inicio") {
-        const totalJogos = jogosOriginais.length + configuracoes.jogosPersonalizados.length;
+        conteudo.innerHTML = renderizarInicio();
 
-        conteudo.innerHTML = `
-            <section class="banner">
-                <span class="banner-label">MAXIMUS COMMUNITY</span>
-                <h1>QUEM NÃO XITA,<br><span>NÃO BRILHA.</span></h1>
-                <p>Seu espaço gamer começa aqui.</p>
-            </section>
-
-            <div class="section-heading"><h2>Visão geral</h2><p>MAXIMUS 3.0</p></div>
-
-            <div class="cards">
-                <div class="card">
-                    <div class="card-topo">Jogos <i data-lucide="gamepad-2"></i></div>
-                    <h2>${totalJogos}</h2><p>Jogos na biblioteca</p>
-                </div>
-                <div class="card">
-                    <div class="card-topo">Sistema <i data-lucide="activity"></i></div>
-                    <h2>Online</h2><p>Painel funcionando</p>
-                </div>
-                <div class="card">
-                    <div class="card-topo">Versão <i data-lucide="layers"></i></div>
-                    <h2>3.0</h2><p>Nova biblioteca gamer</p>
-                </div>
-            </div>
-
-            <div class="section-heading">
-                <h2>Meus blocos</h2>
-                <p>${configuracoes.blocos.length} personalizados</p>
-            </div>
-
-            <div class="cards">${renderizarBlocos()}</div>
-
-            <div class="section-heading"><h2>Criar novo bloco</h2></div>
-
-            <form class="form-card" id="bloco-form">
-                <label for="bloco-titulo">Nome do bloco</label>
-                <input id="bloco-titulo" maxlength="35" placeholder="Ex.: Meu espaço" required>
-                <label for="bloco-texto">Descrição</label>
-                <input id="bloco-texto" maxlength="100" placeholder="Escreva uma descrição..." required>
-                <button class="action-button" type="submit">Criar bloco</button>
-            </form>
-        `;
-
-        document.getElementById("bloco-form").addEventListener("submit", adicionarBloco);
+        document.getElementById("bloco-form")
+            .addEventListener("submit", adicionarBloco);
     }
 
     else if (pagina === "jogos") {
-        const totalJogos = jogosOriginais.length + configuracoes.jogosPersonalizados.length;
+        const totalJogos =
+            jogosOriginais.length + configuracoes.jogosPersonalizados.length;
 
         conteudo.innerHTML = `
             <div class="section-heading">
@@ -988,19 +1406,30 @@ function mudarPagina(pagina) {
                 <h3>Novo jogo</h3>
 
                 <label for="jogo-nome">Nome do jogo</label>
-                <input id="jogo-nome" maxlength="35"
-                    placeholder="Ex.: GTA V" required>
+
+                <input id="jogo-nome"
+                    maxlength="35"
+                    placeholder="Ex.: GTA V"
+                    required>
 
                 <label for="jogo-descricao">Descrição</label>
-                <input id="jogo-descricao" maxlength="100"
-                    placeholder="Escreva uma descrição..." required>
+
+                <input id="jogo-descricao"
+                    maxlength="100"
+                    placeholder="Escreva uma descrição..."
+                    required>
 
                 <label for="jogo-link">Link para abrir o jogo</label>
-                <input id="jogo-link" type="url"
-                    placeholder="https://exemplo.com" required>
+
+                <input id="jogo-link"
+                    type="url"
+                    placeholder="https://exemplo.com"
+                    required>
 
                 <label for="jogo-imagem">Link da capa (opcional)</label>
-                <input id="jogo-imagem" type="url"
+
+                <input id="jogo-imagem"
+                    type="url"
                     placeholder="https://exemplo.com/capa.jpg">
 
                 <p class="help-text">
@@ -1008,17 +1437,22 @@ function mudarPagina(pagina) {
                 </p>
 
                 <button class="action-button" type="submit">
-                    <i data-lucide="plus"></i> Adicionar à biblioteca
+                    <i data-lucide="plus"></i>
+                    Adicionar à biblioteca
                 </button>
             </form>
         `;
 
-        document.getElementById("jogo-form").addEventListener("submit", adicionarJogo);
+        document.getElementById("jogo-form")
+            .addEventListener("submit", adicionarJogo);
     }
 
     else if (pagina === "perfil") {
         conteudo.innerHTML = `
-            <div class="section-heading"><h2>Meu perfil</h2><p>Personalize sua conta</p></div>
+            <div class="section-heading">
+                <h2>Meu perfil</h2>
+                <p>Personalize sua conta</p>
+            </div>
 
             <div class="profile-card">
                 <div class="profile-avatar" id="profile-avatar">
@@ -1026,6 +1460,7 @@ function mudarPagina(pagina) {
                         ? `<img src="${configuracoes.foto}" alt="Foto de perfil">`
                         : escaparHTML(configuracoes.inicial)}
                 </div>
+
                 <div>
                     <h2>${escaparHTML(configuracoes.nome)}</h2>
                     <p>Jogador MAXIMUS · Online</p>
@@ -1034,23 +1469,51 @@ function mudarPagina(pagina) {
 
             <form class="form-card" id="perfil-form">
                 <h3>Editar perfil</h3>
+
                 <label for="nome-jogador">Seu nome</label>
-                <input id="nome-jogador" maxlength="22" value="${escaparHTML(configuracoes.nome)}" required>
-                <button class="action-button" type="submit">Salvar nome</button>
+
+                <input id="nome-jogador"
+                    maxlength="22"
+                    value="${escaparHTML(configuracoes.nome)}"
+                    required>
+
+                <button class="action-button" type="submit">
+                    Salvar nome
+                </button>
             </form>
 
             <div class="form-card">
                 <h3>Minha foto de perfil</h3>
-                <p class="help-text">Envie uma imagem JPG, PNG ou WEBP de até 2 MB.</p>
-                <label class="upload-button" for="foto-upload">Escolher foto do computador</label>
-                <input class="file-input" id="foto-upload" type="file" accept="image/*">
-                <button class="delete-button" id="remover-foto" type="button">Remover foto</button>
+
+                <p class="help-text">
+                    Envie uma imagem JPG, PNG ou WEBP de até 2 MB.
+                </p>
+
+                <label class="upload-button" for="foto-upload">
+                    Escolher foto do computador
+                </label>
+
+                <input class="file-input"
+                    id="foto-upload"
+                    type="file"
+                    accept="image/*">
+
+                <button class="delete-button"
+                    id="remover-foto"
+                    type="button">
+                    Remover foto
+                </button>
             </div>
         `;
 
-        document.getElementById("perfil-form").addEventListener("submit", salvarPerfil);
-        document.getElementById("foto-upload").addEventListener("change", escolherFotoPerfil);
-        document.getElementById("remover-foto").addEventListener("click", removerFotoPerfil);
+        document.getElementById("perfil-form")
+            .addEventListener("submit", salvarPerfil);
+
+        document.getElementById("foto-upload")
+            .addEventListener("change", escolherFotoPerfil);
+
+        document.getElementById("remover-foto")
+            .addEventListener("click", removerFotoPerfil);
     }
 
     else if (pagina === "aparencia") {
@@ -1064,15 +1527,21 @@ function mudarPagina(pagina) {
         ];
 
         conteudo.innerHTML = `
-            <div class="section-heading"><h2>Editor de aparência</h2><p>Personalize seu MAXIMUS</p></div>
+            <div class="section-heading">
+                <h2>Editor de aparência</h2>
+                <p>Personalize seu MAXIMUS</p>
+            </div>
 
             <div class="form-card">
                 <h3>Planos de fundo prontos</h3>
+
                 <div class="wallpaper-grid">
                     ${opcoes.map(([id, nome]) => `
-                        <div class="wallpaper-option ${configuracoes.fundo === id ? "selecionado" : ""}"
+                        <div class="wallpaper-option
+                            ${configuracoes.fundo === id ? "selecionado" : ""}"
                             style="background:${fundos[id] || "#15151e"}"
                             onclick="selecionarFundo('${id}')">
+
                             <span>${nome}</span>
                         </div>
                     `).join("")}
@@ -1081,27 +1550,54 @@ function mudarPagina(pagina) {
 
             <div class="form-card">
                 <h3>Usar imagem do computador</h3>
-                <p class="help-text">Envie uma imagem de até 2 MB.</p>
-                <label class="upload-button" for="fundo-upload">Escolher imagem</label>
-                <input class="file-input" id="fundo-upload" type="file" accept="image/*">
+
+                <p class="help-text">
+                    Envie uma imagem de até 2 MB.
+                </p>
+
+                <label class="upload-button" for="fundo-upload">
+                    Escolher imagem
+                </label>
+
+                <input class="file-input"
+                    id="fundo-upload"
+                    type="file"
+                    accept="image/*">
             </div>
 
             <form class="form-card" id="fundo-url-form">
                 <h3>Usar imagem por URL</h3>
+
                 <label for="fundo-url">Endereço da imagem</label>
-                <input id="fundo-url" type="url" placeholder="https://exemplo.com/imagem.jpg">
-                <button class="action-button" type="submit">Aplicar imagem</button>
+
+                <input id="fundo-url"
+                    type="url"
+                    placeholder="https://exemplo.com/imagem.jpg">
+
+                <button class="action-button" type="submit">
+                    Aplicar imagem
+                </button>
             </form>
 
             <div class="form-card">
                 <h3>Restaurar aparência</h3>
-                <button class="delete-button" id="reset-fundo" type="button">Restaurar fundo original</button>
+
+                <button class="delete-button"
+                    id="reset-fundo"
+                    type="button">
+                    Restaurar fundo original
+                </button>
             </div>
         `;
 
-        document.getElementById("fundo-upload").addEventListener("change", escolherFundo);
-        document.getElementById("fundo-url-form").addEventListener("submit", usarFundoURL);
-        document.getElementById("reset-fundo").addEventListener("click", removerFundo);
+        document.getElementById("fundo-upload")
+            .addEventListener("change", escolherFundo);
+
+        document.getElementById("fundo-url-form")
+            .addEventListener("submit", usarFundoURL);
+
+        document.getElementById("reset-fundo")
+            .addEventListener("click", removerFundo);
     }
 
     else if (pagina === "musica") {
@@ -1113,27 +1609,40 @@ function mudarPagina(pagina) {
 
             <div class="form-card">
                 <h3>Player em segundo plano</h3>
+
                 <p class="help-text">
                     Seu player fica na barra inferior e continua ativo enquanto você troca de página.
                 </p>
+
                 <p class="help-text">
-                    Música atual: ${escaparHTML(configuracoes.musicaNome || "Nenhuma")}
+                    Música atual:
+                    ${escaparHTML(configuracoes.musicaNome || "Nenhuma")}
                 </p>
+
                 <p class="help-text">
-                    Plataforma: ${escaparHTML(configuracoes.musicaPlataforma || "Nenhuma")}
+                    Plataforma:
+                    ${escaparHTML(configuracoes.musicaPlataforma || "Nenhuma")}
                 </p>
             </div>
 
             <form class="form-card" id="musica-form">
                 <h3>Adicionar música ou playlist</h3>
+
                 <label for="musica-link">Link ou ID</label>
-                <input id="musica-link" type="text"
-                    placeholder="Cole aqui o link da música" required>
-                <button class="action-button" type="submit">Adicionar ao player</button>
+
+                <input id="musica-link"
+                    type="text"
+                    placeholder="Cole aqui o link da música"
+                    required>
+
+                <button class="action-button" type="submit">
+                    Adicionar ao player
+                </button>
             </form>
 
             <div class="form-card">
                 <h3>Formatos de ID</h3>
+
                 <p class="help-text">YouTube: yt:ID_DO_VIDEO</p>
                 <p class="help-text">Spotify: sp:ID_DA_MUSICA</p>
                 <p class="help-text">Deezer: dz:ID_DA_FAIXA</p>
@@ -1142,36 +1651,66 @@ function mudarPagina(pagina) {
             </div>
         `;
 
-        document.getElementById("musica-form").addEventListener("submit", salvarMusica);
+        document.getElementById("musica-form")
+            .addEventListener("submit", salvarMusica);
     }
 
     else if (pagina === "config") {
         conteudo.innerHTML = `
-            <div class="section-heading"><h2>Configurações</h2><p>Preferências do painel</p></div>
-
-            <div class="setting">
-                <div><strong>Efeitos sonoros</strong><p>Sons ao clicar e navegar.</p></div>
-                <input type="checkbox" id="som" ${configuracoes.som ? "checked" : ""}>
+            <div class="section-heading">
+                <h2>Configurações</h2>
+                <p>Preferências do painel</p>
             </div>
 
             <div class="setting">
-                <div><strong>Animações</strong><p>Movimentos e transições.</p></div>
-                <input type="checkbox" id="animacoes" ${configuracoes.animacoes ? "checked" : ""}>
+                <div>
+                    <strong>Efeitos sonoros</strong>
+                    <p>Sons ao clicar e navegar.</p>
+                </div>
+
+                <input type="checkbox"
+                    id="som"
+                    ${configuracoes.som ? "checked" : ""}>
             </div>
 
             <div class="setting">
-                <div><strong>Brilho roxo</strong><p>Efeitos luminosos nos cartões.</p></div>
-                <input type="checkbox" id="brilho" ${configuracoes.brilho ? "checked" : ""}>
+                <div>
+                    <strong>Animações</strong>
+                    <p>Movimentos e transições.</p>
+                </div>
+
+                <input type="checkbox"
+                    id="animacoes"
+                    ${configuracoes.animacoes ? "checked" : ""}>
             </div>
 
             <div class="setting">
-                <div><strong>Tema claro</strong><p>Alterar as cores do painel.</p></div>
-                <input type="checkbox" id="tema" ${configuracoes.tema === "claro" ? "checked" : ""}>
+                <div>
+                    <strong>Brilho roxo</strong>
+                    <p>Efeitos luminosos nos cartões.</p>
+                </div>
+
+                <input type="checkbox"
+                    id="brilho"
+                    ${configuracoes.brilho ? "checked" : ""}>
+            </div>
+
+            <div class="setting">
+                <div>
+                    <strong>Tema claro</strong>
+                    <p>Alterar as cores do painel.</p>
+                </div>
+
+                <input type="checkbox"
+                    id="tema"
+                    ${configuracoes.tema === "claro" ? "checked" : ""}>
             </div>
 
             <div class="form-card">
                 <h3>Cor principal</h3>
+
                 <label for="cor">Escolha uma cor</label>
+
                 <select id="cor">
                     <option value="#9147ff">Roxo MAXIMUS</option>
                     <option value="#2878ff">Azul</option>
@@ -1183,23 +1722,35 @@ function mudarPagina(pagina) {
 
             <div class="form-card">
                 <h3>Personalização</h3>
-                <button class="action-button" id="abrir-aparencia" type="button">Abrir editor de aparência</button>
+
+                <button class="action-button"
+                    id="abrir-aparencia"
+                    type="button">
+                    Abrir editor de aparência
+                </button>
             </div>
         `;
 
         document.getElementById("cor").value = configuracoes.cor;
+
         configurarControles();
 
-        document.getElementById("abrir-aparencia").addEventListener(
-            "click",
-            () => mudarPagina("aparencia")
-        );
+        document.getElementById("abrir-aparencia")
+            .addEventListener("click", () => {
+                mudarPagina("aparencia");
+            });
     }
 
-    if (window.lucide) lucide.createIcons();
+    if (window.lucide) {
+        lucide.createIcons();
+    }
 
     aplicarConfiguracoes();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
 }
 
 /* MENU DE MÚSICA */
@@ -1207,17 +1758,25 @@ function mudarPagina(pagina) {
 function adicionarMenuMusica() {
     const perfil = document.querySelector(".sidebar-profile");
 
-    if (!perfil || document.querySelector('[data-page="musica"]')) return;
+    if (!perfil || document.querySelector('[data-page="musica"]')) {
+        return;
+    }
 
     const botao = document.createElement("button");
 
     botao.className = "menu-button";
     botao.dataset.page = "musica";
-    botao.innerHTML = `<i data-lucide="music-2"></i><span>MAXIMUS Music</span>`;
+
+    botao.innerHTML = `
+        <i data-lucide="music-2"></i>
+        <span>MAXIMUS Music</span>
+    `;
 
     perfil.parentNode.insertBefore(botao, perfil);
 
-    if (window.lucide) lucide.createIcons();
+    if (window.lucide) {
+        lucide.createIcons();
+    }
 }
 
 /* EVENTOS GERAIS */
@@ -1235,10 +1794,13 @@ const botaoSom = document.getElementById("sound-button");
 if (botaoSom) {
     botaoSom.addEventListener("click", () => {
         configuracoes.som = !configuracoes.som;
+
         salvarConfiguracoes();
         aplicarConfiguracoes();
 
-        if (configuracoes.som) tocarSom("sucesso");
+        if (configuracoes.som) {
+            tocarSom("sucesso");
+        }
     });
 }
 
@@ -1252,6 +1814,7 @@ if (botaoNotificacao) {
 
 window.addEventListener("DOMContentLoaded", () => {
     adicionarMenuMusica();
+
     criarPlayerFixo();
     mostrarMusicaFixa();
 
