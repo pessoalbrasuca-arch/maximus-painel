@@ -2383,3 +2383,456 @@ window.mudarPagina = function(pagina) {
 
 // Aplicar o tema salvo ao iniciar
 aplicarTemaMaximus();
+
+/* ==========================================
+   MAXIMUS 2.1 — ESTATÍSTICAS AUTOMÁTICAS
+========================================== */
+
+// Dados das estatísticas
+configuracoes.estatisticas = configuracoes.estatisticas || {};
+
+const estatisticasPadrao = {
+    tempoTotal: 0,
+    totalAcessosJogos: 0,
+    jogosAbertos: {},
+    atividadeDiaria: {},
+    usoDiario: {}
+};
+
+configuracoes.estatisticas = {
+    ...estatisticasPadrao,
+    ...configuracoes.estatisticas
+};
+
+function obterDiaEstatisticas(data = new Date()) {
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, "0");
+    const dia = String(data.getDate()).padStart(2, "0");
+
+    return `${ano}-${mes}-${dia}`;
+}
+
+function formatarDuracao(segundos) {
+    segundos = Math.max(0, Math.floor(segundos));
+
+    const horas = Math.floor(segundos / 3600);
+    const minutos = Math.floor((segundos % 3600) / 60);
+    const resto = segundos % 60;
+
+    if (horas > 0) {
+        return `${horas}h ${minutos}min`;
+    }
+
+    if (minutos > 0) {
+        return `${minutos}min ${resto}s`;
+    }
+
+    return `${resto}s`;
+}
+
+/* REGISTRAR TEMPO DE USO */
+
+let ultimoRegistroEstatisticas = Date.now();
+
+function atualizarTempoEstatisticas() {
+    const agora = Date.now();
+    const diferenca = Math.floor(
+        (agora - ultimoRegistroEstatisticas) / 1000
+    );
+
+    ultimoRegistroEstatisticas = agora;
+
+    // Não contabiliza o tempo com a aba em segundo plano
+    if (
+        diferenca <= 0 ||
+        diferenca > 60 ||
+        document.visibilityState !== "visible"
+    ) {
+        return;
+    }
+
+    const dia = obterDiaEstatisticas();
+
+    configuracoes.estatisticas.tempoTotal += diferenca;
+
+    configuracoes.estatisticas.usoDiario[dia] =
+        (configuracoes.estatisticas.usoDiario[dia] || 0) + diferenca;
+
+    salvarConfiguracoes();
+}
+
+/* REGISTRAR ATIVIDADES DIÁRIAS */
+
+const registrarAtividadeAnterior = registrarAtividade;
+
+registrarAtividade = function(texto, icone = "activity") {
+    registrarAtividadeAnterior(texto, icone);
+
+    const dia = obterDiaEstatisticas();
+
+    configuracoes.estatisticas.atividadeDiaria[dia] =
+        (configuracoes.estatisticas.atividadeDiaria[dia] || 0) + 1;
+
+    salvarConfiguracoes();
+};
+
+/* REGISTRAR JOGOS ABERTOS */
+
+function registrarJogoEstatistica(nome) {
+    const estatisticas = configuracoes.estatisticas;
+
+    estatisticas.totalAcessosJogos++;
+
+    estatisticas.jogosAbertos[nome] =
+        (estatisticas.jogosAbertos[nome] || 0) + 1;
+
+    salvarConfiguracoes();
+}
+
+const abrirJogoAnterior = abrirJogo;
+
+abrirJogo = function(nome) {
+    const jogo = jogosOriginais.find(item => item.id === nome);
+
+    abrirJogoAnterior(nome);
+
+    if (jogo) {
+        registrarJogoEstatistica(jogo.nome);
+    }
+};
+
+const abrirJogoPersonalizadoAnterior = abrirJogoPersonalizado;
+
+abrirJogoPersonalizado = function(id) {
+    const jogo = configuracoes.jogosPersonalizados.find(
+        item => item.id === id
+    );
+
+    abrirJogoPersonalizadoAnterior(id);
+
+    if (jogo) {
+        registrarJogoEstatistica(jogo.nome);
+    }
+};
+
+/* DESENHAR GRÁFICO DOS ÚLTIMOS 7 DIAS */
+
+function renderizarGraficoEstatisticas() {
+    const dias = [];
+
+    for (let i = 6; i >= 0; i--) {
+        const data = new Date();
+
+        data.setDate(data.getDate() - i);
+
+        const chave = obterDiaEstatisticas(data);
+
+        dias.push({
+            chave,
+            nome: data.toLocaleDateString("pt-BR", {
+                weekday: "short"
+            }).replace(".", ""),
+            segundos: configuracoes.estatisticas.usoDiario[chave] || 0
+        });
+    }
+
+    const maior = Math.max(
+        1,
+        ...dias.map(dia => dia.segundos)
+    );
+
+    return `
+        <div style="
+            display:grid;
+            grid-template-columns:repeat(7,minmax(0,1fr));
+            gap:12px;
+            align-items:end;
+            height:190px;
+            padding:20px 5px 0;
+        ">
+            ${dias.map(dia => {
+                const altura = Math.max(
+                    5,
+                    (dia.segundos / maior) * 125
+                );
+
+                return `
+                    <div style="
+                        display:flex;
+                        flex-direction:column;
+                        align-items:center;
+                        justify-content:end;
+                        height:100%;
+                        gap:9px;
+                    ">
+                        <small style="
+                            color:#aaa;
+                            font-size:10px;
+                            text-align:center;
+                        ">
+                            ${formatarDuracao(dia.segundos)}
+                        </small>
+
+                        <div style="
+                            width:100%;
+                            max-width:35px;
+                            height:${altura}px;
+                            background:linear-gradient(
+                                180deg,
+                                #b98aff,
+                                #7135c9
+                            );
+                            border-radius:7px 7px 3px 3px;
+                            box-shadow:0 0 15px #9147ff35;
+                        "></div>
+
+                        <small style="
+                            color:#aaa;
+                            font-size:11px;
+                            text-transform:capitalize;
+                        ">
+                            ${escaparHTML(dia.nome)}
+                        </small>
+                    </div>
+                `;
+            }).join("")}
+        </div>
+    `;
+}
+
+/* RENDERIZAR PÁGINA DE ESTATÍSTICAS */
+
+function renderizarEstatisticas() {
+    const estatisticas = configuracoes.estatisticas;
+
+    const jogos = Object.entries(estatisticas.jogosAbertos)
+        .sort((a, b) => b[1] - a[1]);
+
+    const jogoFavorito = jogos[0];
+
+    const totalJogos =
+        jogosOriginais.length +
+        configuracoes.jogosPersonalizados.length;
+
+    const diasAtivos = Object.keys(estatisticas.usoDiario)
+        .filter(dia => estatisticas.usoDiario[dia] > 0).length;
+
+    const tempoSessao = formatarDuracao(
+        estatisticas.tempoTotal
+    );
+
+    return `
+        <div class="section-heading">
+            <h2>Estatísticas do MAXIMUS</h2>
+            <p>SEUS DADOS AUTOMÁTICOS</p>
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    Tempo total de uso
+                    <span class="stat-icon">
+                        <i data-lucide="clock"></i>
+                    </span>
+                </div>
+
+                <h3 style="font-size:23px">
+                    ${tempoSessao}
+                </h3>
+
+                <p>Tempo com o painel aberto</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    Jogos acessados
+                    <span class="stat-icon">
+                        <i data-lucide="gamepad-2"></i>
+                    </span>
+                </div>
+
+                <h3>${estatisticas.totalAcessosJogos}</h3>
+
+                <p>Acessos registrados</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    Biblioteca
+                    <span class="stat-icon">
+                        <i data-lucide="library"></i>
+                    </span>
+                </div>
+
+                <h3>${totalJogos}</h3>
+
+                <p>Jogos cadastrados</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    Dias ativos
+                    <span class="stat-icon">
+                        <i data-lucide="calendar-days"></i>
+                    </span>
+                </div>
+
+                <h3>${diasAtivos}</h3>
+
+                <p>Dias com uso registrado</p>
+            </div>
+
+        </div>
+
+        <div class="section-heading">
+            <h2>Tempo de atividade</h2>
+            <p>ÚLTIMOS 7 DIAS</p>
+        </div>
+
+        <div class="form-card">
+            ${renderizarGraficoEstatisticas()}
+        </div>
+
+        <div class="section-heading">
+            <h2>Jogos mais acessados</h2>
+            <p>SEUS FAVORITOS</p>
+        </div>
+
+        <div class="form-card">
+            ${
+                jogos.length
+                    ? jogos.slice(0, 5).map(([nome, quantidade], indice) => `
+                        <div style="
+                            display:flex;
+                            justify-content:space-between;
+                            align-items:center;
+                            gap:12px;
+                            padding:15px 5px;
+                            border-bottom:1px solid #ffffff12;
+                        ">
+                            <div style="display:flex;gap:12px;align-items:center">
+                                <strong style="color:#b98aff">
+                                    #${indice + 1}
+                                </strong>
+
+                                <span>${escaparHTML(nome)}</span>
+                            </div>
+
+                            <strong>${quantidade} acessos</strong>
+                        </div>
+                    `).join("")
+                    : `
+                        <p class="help-text">
+                            Você ainda não abriu nenhum jogo pelo MAXIMUS.
+                        </p>
+                    `
+            }
+        </div>
+
+        <div class="section-heading">
+            <h2>Atividades recentes</h2>
+            <p>HISTÓRICO DO PAINEL</p>
+        </div>
+
+        <div class="activity-card">
+            ${renderizarAtividades()}
+        </div>
+
+        <div class="form-card">
+            <h3>Sobre os dados</h3>
+
+            <p class="help-text">
+                As estatísticas são armazenadas neste navegador.
+                O tempo é contado enquanto a página está aberta
+                e visível. Os acessos são registrados quando você
+                abre jogos pelo MAXIMUS.
+            </p>
+        </div>
+    `;
+}
+
+/* ADICIONAR BOTÃO AO MENU */
+
+function adicionarMenuEstatisticas() {
+    const perfil = document.querySelector(".sidebar-profile");
+
+    if (
+        !perfil ||
+        document.querySelector('[data-page="estatisticas"]')
+    ) {
+        return;
+    }
+
+    const botao = document.createElement("button");
+
+    botao.className = "menu-button";
+    botao.dataset.page = "estatisticas";
+
+    botao.innerHTML = `
+        <i data-lucide="chart-no-axes-combined"></i>
+        <span>Estatísticas</span>
+    `;
+
+    perfil.parentNode.insertBefore(botao, perfil);
+
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+}
+
+/* INTEGRAR À NAVEGAÇÃO EXISTENTE */
+
+const mudarPaginaAntesEstatisticas = window.mudarPagina;
+
+window.mudarPagina = function(pagina) {
+    if (pagina !== "estatisticas") {
+        return mudarPaginaAntesEstatisticas(pagina);
+    }
+
+    const conteudo = document.getElementById("conteudo");
+    const titulo = document.getElementById("titulo-pagina");
+
+    if (!conteudo || !titulo) return;
+
+    titulo.textContent = "Estatísticas";
+
+    document.querySelectorAll(".menu-button").forEach(botao => {
+        botao.classList.toggle(
+            "ativo",
+            botao.dataset.page === "estatisticas"
+        );
+    });
+
+    tocarSom("pagina");
+
+    conteudo.innerHTML = renderizarEstatisticas();
+
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+
+    aplicarConfiguracoes();
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+};
+
+/* INICIAR CONTADOR E MENU */
+
+window.addEventListener("DOMContentLoaded", () => {
+    adicionarMenuEstatisticas();
+
+    ultimoRegistroEstatisticas = Date.now();
+
+    setInterval(atualizarTempoEstatisticas, 10000);
+
+    document.addEventListener("visibilitychange", () => {
+        atualizarTempoEstatisticas();
+        ultimoRegistroEstatisticas = Date.now();
+    });
+});
+
+salvarConfiguracoes();
