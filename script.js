@@ -2210,3 +2210,176 @@ window.mudarPagina = function(pagina) {
         behavior: "smooth"
     });
 };
+
+/* ==========================================
+   MAXIMUS 2.1 — SELETOR DE TEMAS
+========================================== */
+
+// Tema visual padrão
+configuracoes.temaVisual =
+    configuracoes.temaVisual || "roxo";
+
+// Função para aplicar o tema escolhido
+function aplicarTemaMaximus() {
+    const temasPermitidos = [
+        "roxo",
+        "vermelho",
+        "azul",
+        "dourado",
+        "claro"
+    ];
+
+    if (!temasPermitidos.includes(configuracoes.temaVisual)) {
+        configuracoes.temaVisual = "roxo";
+    }
+
+    document.body.dataset.theme = configuracoes.temaVisual;
+}
+
+// Integra o tema à aplicação das configurações existentes
+const aplicarConfiguracoesAnterior = aplicarConfiguracoes;
+
+aplicarConfiguracoes = function() {
+    aplicarConfiguracoesAnterior();
+    aplicarTemaMaximus();
+};
+
+// Guarda a navegação atual, incluindo o perfil profissional
+const mudarPaginaAnterior = window.mudarPagina;
+
+// Nomes e descrições dos temas
+const temasMaximus = [
+    {
+        id: "roxo",
+        nome: "Roxo Neon",
+        descricao: "O visual original do MAXIMUS.",
+        cor: "#9147ff"
+    },
+    {
+        id: "vermelho",
+        nome: "Vermelho",
+        descricao: "Um estilo escuro com detalhes vermelhos.",
+        cor: "#ef3434"
+    },
+    {
+        id: "azul",
+        nome: "Azul Neon",
+        descricao: "Um visual tecnológico.",
+        cor: "#168bff"
+    },
+    {
+        id: "dourado",
+        nome: "Dourado",
+        descricao: "Um estilo premium.",
+        cor: "#d6a52e"
+    },
+    {
+        id: "claro",
+        nome: "Claro",
+        descricao: "Uma aparência clara e moderna.",
+        cor: "#9665e8"
+    }
+];
+
+// Selecionar e salvar tema
+function selecionarTemaMaximus(id) {
+    const temaExiste = temasMaximus.some(tema => tema.id === id);
+
+    if (!temaExiste) {
+        notificar("Tema não encontrado.", "aviso");
+        return;
+    }
+
+    configuracoes.temaVisual = id;
+
+    // Mantém compatibilidade com a configuração antiga
+    configuracoes.tema = id === "claro" ? "claro" : "escuro";
+
+    salvarConfiguracoes();
+    aplicarConfiguracoes();
+
+    registrarAtividade(
+        `Tema ${temasMaximus.find(tema => tema.id === id).nome} selecionado`,
+        "palette"
+    );
+
+    notificar("Tema aplicado com sucesso!");
+    renderizarSeletorTemas();
+}
+
+// Criar a área de seleção dos temas
+function renderizarSeletorTemas() {
+    const conteudo = document.getElementById("conteudo");
+
+    if (!conteudo) return;
+
+    let area = document.getElementById("maximus-theme-selector");
+
+    if (!area) {
+        area = document.createElement("section");
+        area.id = "maximus-theme-selector";
+        area.className = "form-card";
+
+        conteudo.prepend(area);
+    }
+
+    area.innerHTML = `
+        <div class="section-heading">
+            <h2>Temas MAXIMUS</h2>
+            <p>PERSONALIZE TODO O SEU PAINEL</p>
+        </div>
+
+        <p class="help-text">
+            Escolha um tema para alterar as cores, os menus,
+            os cartões, os botões e os efeitos do painel.
+        </p>
+
+        <div class="maximus-theme-grid">
+            ${temasMaximus.map(tema => `
+                <button
+                    type="button"
+                    class="maximus-theme-option ${
+                        configuracoes.temaVisual === tema.id
+                            ? "selecionado"
+                            : ""
+                    }"
+                    data-theme-choice="${tema.id}"
+                    style="--theme-preview:${tema.cor}"
+                >
+                    <span class="maximus-theme-preview">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+
+                    <span class="maximus-theme-info">
+                        <strong>${tema.nome}</strong>
+                        <small>${tema.descricao}</small>
+                    </span>
+
+                    <span class="maximus-theme-check">
+                        ${configuracoes.temaVisual === tema.id ? "✓" : ""}
+                    </span>
+                </button>
+            `).join("")}
+        </div>
+    `;
+
+    area.querySelectorAll("[data-theme-choice]").forEach(botao => {
+        botao.addEventListener("click", () => {
+            selecionarTemaMaximus(botao.dataset.themeChoice);
+        });
+    });
+}
+
+// Mantém todas as páginas existentes e adiciona o seletor
+window.mudarPagina = function(pagina) {
+    mudarPaginaAnterior(pagina);
+
+    if (pagina === "aparencia") {
+        renderizarSeletorTemas();
+    }
+};
+
+// Aplicar o tema salvo ao iniciar
+aplicarTemaMaximus();
