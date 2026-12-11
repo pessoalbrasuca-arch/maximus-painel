@@ -1229,3 +1229,197 @@ body.tema-claro .quick-card:hover {
         padding: 14px;
     }
 }
+
+/* ===== PERFIL PROFISSIONAL MAXIMUS ===== */
+
+.professional-profile {
+    margin-bottom: 25px;
+}
+
+.professional-banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    min-height: 190px;
+    padding: 28px;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 85% 50%, #9147ff40, transparent 35%),
+        linear-gradient(120deg, #21172e, #111018);
+    border: 1px solid #493078;
+    border-radius: 15px;
+}
+
+.professional-avatar {
+    width: 105px;
+    height: 105px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    color: white;
+    font-size: 38px;
+    font-weight: bold;
+    background: linear-gradient(135deg, var(--accent), #442078);
+    border: 3px solid #b58aff;
+    border-radius: 22px;
+    box-shadow: 0 0 25px #9147ff44;
+}
+
+.professional-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.professional-info {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+}
+
+.professional-label {
+    color: var(--accent-light);
+    font-size: 10px;
+    letter-spacing: 3px;
+}
+
+.professional-info h2 {
+    margin: 10px 0;
+    font-size: 27px;
+    overflow-wrap: anywhere;
+}
+
+.professional-info p {
+    color: #c0bacb;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.professional-level {
+    display: inline-block;
+    margin-top: 5px;
+    padding: 7px 11px;
+    color: white;
+    background: #9147ff35;
+    border: 1px solid #9147ff80;
+    border-radius: 7px;
+    font-size: 10px;
+}
+
+.professional-symbol {
+    margin-left: auto;
+    color: #b58aff55;
+}
+
+.professional-symbol svg {
+    width: 65px;
+    height: 65px;
+}
+
+.achievement-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+    margin-bottom: 25px;
+}
+
+.achievement-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 17px;
+    background: #15151eef;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+}
+
+.achievement-card.unlocked {
+    border-color: #7951ad;
+}
+
+.achievement-card.locked {
+    opacity: .55;
+}
+
+.achievement-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--accent-light);
+    background: #9147ff22;
+    border-radius: 10px;
+}
+
+.achievement-icon svg {
+    width: 21px;
+}
+
+.achievement-card strong {
+    font-size: 12px;
+}
+
+.achievement-card p {
+    margin: 5px 0;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.achievement-card small {
+    color: var(--accent-light);
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+#descricao-jogador {
+    width: 100%;
+    padding: 12px;
+    color: white;
+    background: #101018;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    outline: none;
+    resize: vertical;
+    font: inherit;
+}
+
+#descricao-jogador:focus {
+    border-color: var(--accent);
+}
+
+@media (max-width: 600px) {
+    .professional-banner {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 20px;
+    }
+
+    .professional-avatar {
+        width: 85px;
+        height: 85px;
+    }
+
+    .professional-info h2 {
+        font-size: 22px;
+    }
+
+    .professional-symbol {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+    }
+
+    .professional-symbol svg {
+        width: 35px;
+        height: 35px;
+    }
+
+    .achievement-grid {
+        grid-template-columns: 1fr;
+    }
+}

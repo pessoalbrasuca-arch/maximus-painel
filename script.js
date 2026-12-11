@@ -1836,4 +1836,377 @@ window.addEventListener("DOMContentLoaded", () => {
             }, 500);
         }
     }, 1500);
-});
+})
+
+/* ==========================================
+   MAXIMUS 2.1 — PERFIL PROFISSIONAL
+   Adicione este bloco no final do script.js
+========================================== */
+
+configuracoes.descricao =
+    configuracoes.descricao || "Bem-vindo ao meu espaço gamer.";
+
+const mudarPaginaOriginal = window.mudarPagina;
+
+/* SALVAR PERFIL PROFISSIONAL */
+
+window.salvarPerfil = function(evento) {
+    evento.preventDefault();
+
+    const nome = document.getElementById("nome-jogador").value.trim();
+    const descricao = document.getElementById("descricao-jogador").value.trim();
+
+    if (!nome) {
+        notificar("Digite um nome válido.", "aviso");
+        return;
+    }
+
+    configuracoes.nome = nome;
+    configuracoes.inicial = nome.charAt(0).toUpperCase();
+    configuracoes.descricao = descricao || "Bem-vindo ao meu espaço gamer.";
+
+    salvarConfiguracoes();
+    aplicarConfiguracoes();
+
+    registrarAtividade("Perfil profissional atualizado", "user-round");
+
+    notificar("Perfil atualizado!");
+    mudarPagina("perfil");
+};
+
+/* ABRIR PERFIL PROFISSIONAL */
+
+window.mudarPagina = function(pagina) {
+
+    if (pagina !== "perfil") {
+        return mudarPaginaOriginal(pagina);
+    }
+
+    const conteudo = document.getElementById("conteudo");
+    const titulo = document.getElementById("titulo-pagina");
+
+    if (!conteudo || !titulo) return;
+
+    titulo.textContent = "Meu perfil";
+
+    document.querySelectorAll(".menu-button").forEach(botao => {
+        botao.classList.toggle(
+            "ativo",
+            botao.dataset.page === "perfil"
+        );
+    });
+
+    tocarSom("pagina");
+
+    const conquistas = [
+        {
+            nome: "Primeiro acesso",
+            descricao: "Visitou seu perfil.",
+            icone: "user-round",
+            desbloqueada: true
+        },
+        {
+            nome: "Colecionador",
+            descricao: "Adicionou um jogo personalizado.",
+            icone: "gamepad-2",
+            desbloqueada: configuracoes.jogosPersonalizados.length > 0
+        },
+        {
+            nome: "Identidade própria",
+            descricao: "Personalizou seu perfil.",
+            icone: "badge-check",
+            desbloqueada:
+                Boolean(configuracoes.foto) ||
+                configuracoes.nome !== "Jogador" ||
+                configuracoes.descricao !== "Bem-vindo ao meu espaço gamer."
+        },
+        {
+            nome: "Explorador",
+            descricao: "Registrou cinco atividades.",
+            icone: "compass",
+            desbloqueada: configuracoes.atividades.length >= 5
+        }
+    ];
+
+    const totalJogos =
+        jogosOriginais.length +
+        configuracoes.jogosPersonalizados.length;
+
+    const totalConquistas =
+        conquistas.filter(item => item.desbloqueada).length;
+
+    const nivel = Math.max(1, totalConquistas);
+
+    const niveis = [
+        "Iniciante",
+        "Intermediário",
+        "Avançado",
+        "Lendário"
+    ];
+
+    const avatar = configuracoes.foto
+        ? `<img src="${escaparHTML(configuracoes.foto)}"
+             alt="Foto de perfil"
+             style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+        : escaparHTML(configuracoes.inicial);
+
+    conteudo.innerHTML = `
+        <div class="section-heading">
+            <h2>Perfil profissional</h2>
+            <p>SUA IDENTIDADE MAXIMUS</p>
+        </div>
+
+        <section style="
+            background:linear-gradient(120deg,#211039,#11111b);
+            border:1px solid #9147ff;
+            border-radius:16px;
+            padding:30px;
+            display:flex;
+            align-items:center;
+            gap:22px;
+            flex-wrap:wrap;
+            margin-bottom:28px;
+            box-shadow:0 0 25px #9147ff20;
+        ">
+
+            <div style="
+                width:100px;
+                height:100px;
+                min-width:100px;
+                border-radius:50%;
+                background:#9147ff;
+                border:3px solid #b98aff;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                font-size:35px;
+                font-weight:bold;
+                color:white;
+                overflow:hidden;
+            ">
+                ${avatar}
+            </div>
+
+            <div style="flex:1;min-width:180px">
+                <span style="
+                    color:#b98aff;
+                    font-size:11px;
+                    font-weight:bold;
+                    letter-spacing:2px;
+                ">
+                    MAXIMUS PLAYER
+                </span>
+
+                <h2 style="margin:8px 0;font-size:27px">
+                    ${escaparHTML(configuracoes.nome)}
+                </h2>
+
+                <p style="color:#bbb;margin-bottom:12px">
+                    ${escaparHTML(configuracoes.descricao)}
+                </p>
+
+                <span style="
+                    display:inline-block;
+                    background:#9147ff25;
+                    color:#c9a5ff;
+                    border:1px solid #9147ff;
+                    padding:7px 13px;
+                    border-radius:20px;
+                    font-size:12px;
+                ">
+                    Nível ${nivel} · ${niveis[nivel - 1]}
+                </span>
+            </div>
+
+            <i data-lucide="shield-check"
+                style="width:48px;height:48px;color:#9147ff">
+            </i>
+
+        </section>
+
+        <div class="section-heading">
+            <h2>Estatísticas</h2>
+            <p>RESUMO DA SUA CONTA</p>
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-top">Jogos na biblioteca</div>
+                <h3>${totalJogos}</h3>
+                <p>Seus jogos disponíveis</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">Atividades recentes</div>
+                <h3>${configuracoes.atividades.length}</h3>
+                <p>Registros recentes</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">Conquistas</div>
+                <h3>${totalConquistas}/${conquistas.length}</h3>
+                <p>Desbloqueadas</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">Nível MAXIMUS</div>
+                <h3>${nivel}</h3>
+                <p>${niveis[nivel - 1]}</p>
+            </div>
+
+        </div>
+
+        <div class="section-heading">
+            <h2>Conquistas</h2>
+            <p>SEU PROGRESSO</p>
+        </div>
+
+        <div style="
+            display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+            gap:15px;
+            margin-bottom:30px;
+        ">
+
+            ${conquistas.map(item => `
+                <div style="
+                    display:flex;
+                    align-items:center;
+                    gap:15px;
+                    padding:18px;
+                    border-radius:13px;
+                    border:1px solid ${item.desbloqueada ? "#9147ff" : "#333"};
+                    background:${item.desbloqueada ? "#9147ff15" : "#15151e"};
+                    opacity:${item.desbloqueada ? "1" : "0.55"};
+                ">
+
+                    <div style="
+                        width:45px;
+                        height:45px;
+                        min-width:45px;
+                        border-radius:12px;
+                        display:flex;
+                        align-items:center;
+                        justify-content:center;
+                        background:#9147ff25;
+                        color:#b98aff;
+                    ">
+                        <i data-lucide="${item.icone}"></i>
+                    </div>
+
+                    <div>
+                        <strong>${item.nome}</strong>
+
+                        <p style="font-size:12px;color:#aaa;margin:5px 0">
+                            ${item.descricao}
+                        </p>
+
+                        <small style="
+                            color:${item.desbloqueada ? "#b98aff" : "#888"};
+                            font-size:10px;
+                            font-weight:bold;
+                        ">
+                            ${item.desbloqueada ? "DESBLOQUEADA" : "BLOQUEADA"}
+                        </small>
+                    </div>
+
+                </div>
+            `).join("")}
+
+        </div>
+
+        <div class="section-heading">
+            <h2>Editar perfil</h2>
+            <p>PERSONALIZE SUA IDENTIDADE</p>
+        </div>
+
+        <form class="form-card" id="perfil-form">
+
+            <h3>Informações pessoais</h3>
+
+            <label for="nome-jogador">Seu nome</label>
+
+            <input
+                id="nome-jogador"
+                maxlength="22"
+                value="${escaparHTML(configuracoes.nome)}"
+                required
+            >
+
+            <label for="descricao-jogador">Sua descrição</label>
+
+            <textarea
+                id="descricao-jogador"
+                maxlength="120"
+                rows="3"
+                placeholder="Conte um pouco sobre você..."
+                style="
+                    width:100%;
+                    padding:12px;
+                    border-radius:9px;
+                    border:1px solid #383342;
+                    background:#15151e;
+                    color:white;
+                    resize:vertical;
+                    font:inherit;
+                    margin-bottom:15px;
+                "
+            >${escaparHTML(configuracoes.descricao)}</textarea>
+
+            <button class="action-button" type="submit">
+                Salvar perfil
+            </button>
+
+        </form>
+
+        <div class="form-card">
+
+            <h3>Minha foto de perfil</h3>
+
+            <p class="help-text">
+                Envie uma imagem JPG, PNG ou WEBP de até 2 MB.
+            </p>
+
+            <label class="upload-button" for="foto-upload">
+                Escolher foto do computador
+            </label>
+
+            <input
+                class="file-input"
+                id="foto-upload"
+                type="file"
+                accept="image/*"
+            >
+
+            <button
+                class="delete-button"
+                id="remover-foto"
+                type="button"
+            >
+                Remover foto
+            </button>
+
+        </div>
+    `;
+
+    document.getElementById("perfil-form")
+        .addEventListener("submit", window.salvarPerfil);
+
+    document.getElementById("foto-upload")
+        .addEventListener("change", escolherFotoPerfil);
+
+    document.getElementById("remover-foto")
+        .addEventListener("click", removerFotoPerfil);
+
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+
+    aplicarConfiguracoes();
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+};
