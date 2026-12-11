@@ -1,0 +1,97 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAXIMUS 2.0</title>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+    <div id="loading">
+        <div class="loading-logo">MAXIMUS<span>.</span></div>
+        <div class="loader"></div>
+        <p>INICIALIZANDO SISTEMA</p>
+    </div>
+
+    <aside class="sidebar">
+        <div class="logo">MAXIMUS<span>.</span></div>
+        <div class="version">CONTROL CENTER 2.0</div>
+
+        <p class="menu-label">MENU PRINCIPAL</p>
+
+        <button class="menu-button" data-page="inicio">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Início</span>
+        </button>
+
+        <button class="menu-button" data-page="jogos">
+            <i data-lucide="gamepad-2"></i>
+            <span>Jogos</span>
+        </button>
+
+        <button class="menu-button" data-page="perfil">
+            <i data-lucide="user-round"></i>
+            <span>Meu perfil</span>
+        </button>
+
+        <button class="menu-button" data-page="config">
+            <i data-lucide="settings"></i>
+            <span>Configurações</span>
+        </button>
+
+        <div class="sidebar-profile">
+            <div class="avatar" id="sidebar-avatar">M</div>
+            <div class="profile-small">
+                <strong id="sidebar-name">Jogador</strong>
+                <small>Conta MAXIMUS</small>
+            </div>
+            <span class="online-dot"></span>
+        </div>
+    </aside>
+
+    <main class="conteudo">
+
+        <header class="topbar">
+            <div>
+                <h2 id="titulo-pagina">Início</h2>
+                <p>MAXIMUS / CONTROL CENTER</p>
+            </div>
+
+            <div class="topbar-actions">
+                <div class="clock">
+                    <i data-lucide="clock"></i>
+                    <span id="clock">00:00:00</span>
+                </div>
+
+                <button class="icon-button" id="sound-button"
+                    title="Ativar ou desativar sons">
+                    <i data-lucide="volume-2"></i>
+                </button>
+
+                <button class="icon-button" id="notification-button"
+                    title="Notificações">
+                    <i data-lucide="bell"></i>
+                    <span class="notification-dot"></span>
+                </button>
+
+                <div class="system-status">
+                    <span class="bolinha"></span>
+                    ONLINE
+                </div>
+            </div>
+        </header>
+
+        <section id="conteudo"></section>
+
+    </main>
+
+    <div id="toast-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
