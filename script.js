@@ -1,0 +1,1276 @@
+
+const STORAGE_KEY = "maximus_v21";
+
+const padrao = {
+    nome: "Jogador",
+    inicial: "J",
+    som: true,
+    animacoes: true,
+    brilho: true,
+    tema: "escuro",
+    cor: "#9147ff",
+    blocos: [],
+    jogosPersonalizados: [],
+    foto: "",
+    fundo: "padrao",
+    musica: "",
+    musicaNome: "",
+    musicaPlataforma: ""
+};
+
+let configuracoes = carregarConfiguracoes();
+let audioContext = null;
+
+const fundos = {
+    padrao: "",
+    roxo: "linear-gradient(135deg, #25123f, #090912)",
+    azul: "linear-gradient(135deg, #102d50, #080d19)",
+    rosa: "linear-gradient(135deg, #4a1742, #100b19)",
+    verde: "linear-gradient(135deg, #123b2b, #080f0c)",
+    noite: "linear-gradient(135deg, #252525, #080808)"
+};
+
+const jogosOriginais = [
+    {
+        id: "roblox",
+        nome: "Roblox",
+        descricao: "Explore experiências e mundos criados pela comunidade.",
+        endereco: "https://www.roblox.com/home",
+        classe: "roblox",
+        icone: "gamepad-2"
+    },
+    {
+        id: "minecraft",
+        nome: "Minecraft",
+        descricao: "Construa, explore e descubra novos mundos.",
+        endereco: "https://www.minecraft.net/",
+        classe: "minecraft",
+        icone: "pickaxe"
+    },
+    {
+        id: "warzone",
+        nome: "Warzone",
+        descricao: "Seu espaço dedicado ao jogo.",
+        endereco: "https://www.callofduty.com/warzone",
+        classe: "warzone",
+        icone: "crosshair"
+    }
+];
+
+function carregarConfiguracoes() {
+    try {
+        const salvas = JSON.parse(localStorage.getItem(STORAGE_KEY));
+
+        return {
+            ...padrao,
+            ...(salvas || {}),
+            blocos: Array.isArray(salvas?.blocos) ? salvas.blocos : [],
+            jogosPersonalizados: Array.isArray(salvas?.jogosPersonalizados)
+                ? salvas.jogosPersonalizados
+                : []
+        };
+    } catch {
+        return { ...padrao };
+    }
+}
+
+function salvarConfiguracoes() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(configuracoes));
+    } catch {
+        notificar("Não foi possível salvar. O armazenamento pode estar cheio.", "aviso");
+    }
+}
+
+function escaparHTML(valor) {
+    return String(valor).replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[caractere]);
+}
+
+function validarEndereco(valor) {
+    try {
+        const url = new URL(valor);
+        return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
+/* SONS */
+
+function tocarSom(tipo = "clique") {
+    if (!configuracoes.som) return;
+
+    try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        if (!audioContext) audioContext = new AudioContextClass();
+        if (audioContext.state === "suspended") audioContext.resume();
+
+        const frequencias = {
+            clique: 520,
+            pagina: 650,
+            sucesso: 780,
+            aviso: 390
+        };
+
+        const oscilador = audioContext.createOscillator();
+        const volume = audioContext.createGain();
+
+        oscilador.type = "sine";
+        oscilador.frequency.value = frequencias[tipo] || 520;
+
+        volume.gain.setValueAtTime(0.055, audioContext.currentTime);
+        volume.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.13);
+
+        oscilador.connect(volume);
+        volume.connect(audioContext.destination);
+
+        oscilador.start();
+        oscilador.stop(audioContext.currentTime + 0.13);
+    } catch (erro) {
+        console.warn("Som indisponível:", erro);
+    }
+}
+
+/* NOTIFICAÇÕES */
+
+function notificar(texto, tipo = "sucesso") {
+    const container = document.getElementById("toast-container");
+
+    if (!container) {
+        console.log(texto);
+        return;
+    }
+
+    const aviso = document.createElement("div");
+    aviso.className = "toast";
+    aviso.textContent = texto;
+
+    container.appendChild(aviso);
+    tocarSom(tipo);
+
+    setTimeout(() => aviso.remove(), 3000);
+}
+
+function mostrarNotificacoes() {
+    notificar("Bem-vindo ao MAXIMUS 3.0!");
+}
+
+/* RELÓGIO */
+
+function atualizarRelogio() {
+    const elemento = document.getElementById("clock");
+    if (elemento) elemento.textContent = new Date().toLocaleTimeString("pt-BR");
+}
+
+/* FUNDO */
+
+function aplicarFundo() {
+    const fundo = configuracoes.fundo;
+
+    if (fundos[fundo] !== undefined) {
+        document.body.style.setProperty("--wallpaper", fundos[fundo] || "none");
+    } else if (
+        typeof fundo === "string" &&
+        (fundo.startsWith("data:image/") ||
+         fundo.startsWith("https://") ||
+         fundo.startsWith("http://"))
+    ) {
+        document.body.style.setProperty("--wallpaper", `url("${fundo}")`);
+    } else {
+        document.body.style.setProperty("--wallpaper", "none");
+    }
+}
+
+function atualizarAvatar() {
+    const avatar = document.getElementById("sidebar-avatar");
+    if (!avatar) return;
+
+    if (configuracoes.foto) {
+        avatar.innerHTML = `<img src="${configuracoes.foto}" alt="Foto de perfil">`;
+    } else {
+        avatar.textContent = configuracoes.inicial;
+    }
+}
+
+function atualizarPerfil() {
+    const nome = document.getElementById("sidebar-name");
+    if (nome) nome.textContent = configuracoes.nome;
+    atualizarAvatar();
+}
+
+function aplicarConfiguracoes() {
+    document.documentElement.style.setProperty("--accent", configuracoes.cor);
+    document.documentElement.style.setProperty("--accent-light", configuracoes.cor);
+
+    document.body.classList.toggle("sem-animacoes", !configuracoes.animacoes);
+    document.body.classList.toggle("sem-brilho", !configuracoes.brilho);
+    document.body.classList.toggle("tema-claro", configuracoes.tema === "claro");
+
+    aplicarFundo();
+    atualizarPerfil();
+
+    const botaoSom = document.getElementById("sound-button");
+
+    if (botaoSom) {
+        botaoSom.innerHTML = configuracoes.som
+            ? '<i data-lucide="volume-2"></i>'
+            : '<i data-lucide="volume-x"></i>';
+    }
+
+    if (window.lucide) lucide.createIcons();
+}
+
+/* IMAGENS */
+
+function prepararImagem(arquivo) {
+    return new Promise((resolve, reject) => {
+        if (!arquivo || !arquivo.type.startsWith("image/")) {
+            reject(new Error("Escolha um arquivo de imagem."));
+            return;
+        }
+
+        if (arquivo.size > 2 * 1024 * 1024) {
+            reject(new Error("A imagem deve ter no máximo 2 MB."));
+            return;
+        }
+
+        const leitor = new FileReader();
+
+        leitor.onload = () => {
+            const imagem = new Image();
+
+            imagem.onload = () => {
+                const limite = 1000;
+                const proporcao = Math.min(1, limite / Math.max(imagem.width, imagem.height));
+
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.round(imagem.width * proporcao);
+                canvas.height = Math.round(imagem.height * proporcao);
+
+                const contexto = canvas.getContext("2d");
+                contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+
+                resolve(canvas.toDataURL("image/jpeg", 0.78));
+            };
+
+            imagem.onerror = () => reject(new Error("Não foi possível abrir essa imagem."));
+            imagem.src = leitor.result;
+        };
+
+        leitor.onerror = () => reject(new Error("Erro ao ler a imagem."));
+        leitor.readAsDataURL(arquivo);
+    });
+}
+
+/* FOTO DE PERFIL */
+
+function escolherFotoPerfil(evento) {
+    const arquivo = evento.target.files[0];
+    if (!arquivo) return;
+
+    prepararImagem(arquivo)
+        .then(imagem => {
+            configuracoes.foto = imagem;
+            salvarConfiguracoes();
+            aplicarConfiguracoes();
+            mudarPagina("perfil");
+            notificar("Foto de perfil atualizada!");
+        })
+        .catch(erro => notificar(erro.message, "aviso"));
+
+    evento.target.value = "";
+}
+
+function removerFotoPerfil() {
+    configuracoes.foto = "";
+    salvarConfiguracoes();
+    aplicarConfiguracoes();
+    mudarPagina("perfil");
+    notificar("Foto removida!");
+}
+
+/* BLOCOS */
+
+function renderizarBlocos() {
+    if (!configuracoes.blocos.length) {
+        return `<p class="help-text">Você ainda não criou blocos personalizados.</p>`;
+    }
+
+    return configuracoes.blocos.map(bloco => `
+        <div class="custom-block">
+            <h3>${escaparHTML(bloco.titulo)}</h3>
+            <p>${escaparHTML(bloco.texto)}</p>
+            <button class="delete-button" onclick="excluirBloco('${escaparHTML(bloco.id)}')">
+                Excluir bloco
+            </button>
+        </div>
+    `).join("");
+}
+
+function adicionarBloco(evento) {
+    evento.preventDefault();
+
+    const titulo = document.getElementById("bloco-titulo").value.trim();
+    const texto = document.getElementById("bloco-texto").value.trim();
+
+    if (!titulo || !texto) {
+        notificar("Preencha os dois campos.", "aviso");
+        return;
+    }
+
+    configuracoes.blocos.push({
+        id: Date.now().toString(),
+        titulo,
+        texto
+    });
+
+    salvarConfiguracoes();
+    notificar("Bloco criado!");
+    mudarPagina("inicio");
+}
+
+function excluirBloco(id) {
+    configuracoes.blocos = configuracoes.blocos.filter(bloco => bloco.id !== id);
+    salvarConfiguracoes();
+    notificar("Bloco excluído.");
+    mudarPagina("inicio");
+}
+
+/* APARÊNCIA */
+
+function selecionarFundo(nome) {
+    configuracoes.fundo = nome;
+    salvarConfiguracoes();
+    aplicarFundo();
+    mudarPagina("aparencia");
+    notificar("Plano de fundo atualizado!");
+}
+
+function escolherFundo(evento) {
+    const arquivo = evento.target.files[0];
+    if (!arquivo) return;
+
+    prepararImagem(arquivo)
+        .then(imagem => {
+            configuracoes.fundo = imagem;
+            salvarConfiguracoes();
+            aplicarFundo();
+            mudarPagina("aparencia");
+            notificar("Plano de fundo atualizado!");
+        })
+        .catch(erro => notificar(erro.message, "aviso"));
+
+    evento.target.value = "";
+}
+
+function usarFundoURL(evento) {
+    evento.preventDefault();
+
+    const url = document.getElementById("fundo-url").value.trim();
+    const endereco = validarEndereco(url);
+
+    if (!endereco) {
+        notificar("Digite um endereço de imagem válido.", "aviso");
+        return;
+    }
+
+    configuracoes.fundo = endereco;
+    salvarConfiguracoes();
+    aplicarFundo();
+    mudarPagina("aparencia");
+    notificar("Fundo atualizado!");
+}
+
+function removerFundo() {
+    configuracoes.fundo = "padrao";
+    salvarConfiguracoes();
+    aplicarFundo();
+    mudarPagina("aparencia");
+    notificar("Fundo original restaurado.");
+}
+
+/* SISTEMA DE MÚSICA */
+
+function criarPlayerMusica(valor) {
+    const entrada = valor.trim();
+
+    if (!entrada) throw new Error("Digite um link ou ID.");
+
+    if (entrada.startsWith("yt:")) {
+        const id = entrada.slice(3).trim();
+
+        if (/^[a-zA-Z0-9_-]{11}$/.test(id)) {
+            return {
+                plataforma: "YouTube",
+                nome: "Música do YouTube",
+                endereco: `https://www.youtube.com/embed/${id}?playsinline=1`
+            };
+        }
+
+        if (/^[a-zA-Z0-9_-]+$/.test(id)) {
+            return {
+                plataforma: "YouTube",
+                nome: "Playlist do YouTube",
+                endereco: `https://www.youtube.com/embed/videoseries?list=${id}`
+            };
+        }
+
+        throw new Error("ID do YouTube inválido.");
+    }
+
+    if (entrada.startsWith("sp:")) {
+        const id = entrada.slice(3).trim();
+
+        if (!/^[a-zA-Z0-9]{22}$/.test(id)) {
+            throw new Error("ID do Spotify inválido.");
+        }
+
+        return {
+            plataforma: "Spotify",
+            nome: "Música do Spotify",
+            endereco: `https://open.spotify.com/embed/track/${id}`
+        };
+    }
+
+    if (entrada.startsWith("dz:")) {
+        const id = entrada.slice(3).trim();
+
+        if (!/^\d+$/.test(id)) {
+            throw new Error("ID do Deezer inválido.");
+        }
+
+        return {
+            plataforma: "Deezer",
+            nome: "Faixa do Deezer",
+            endereco: `https://widget.deezer.com/widget/dark/track/${id}`
+        };
+    }
+
+    let url;
+
+    try {
+        url = new URL(entrada);
+    } catch {
+        throw new Error("Link inválido. Use o endereço completo.");
+    }
+
+    if (!["http:", "https:"].includes(url.protocol)) {
+        throw new Error("Endereço não permitido.");
+    }
+
+    const dominio = url.hostname.replace(/^www\./, "").toLowerCase();
+
+    if (
+        ["youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"].includes(dominio)
+    ) {
+        const playlist = url.searchParams.get("list");
+        let id = null;
+
+        if (dominio === "youtu.be") {
+            id = url.pathname.split("/").filter(Boolean)[0];
+        } else {
+            id = url.searchParams.get("v");
+
+            if (!id) {
+                const partes = url.pathname.split("/").filter(Boolean);
+
+                if (["embed", "shorts", "live"].includes(partes[0])) {
+                    id = partes[1];
+                }
+            }
+        }
+
+        if (id && /^[a-zA-Z0-9_-]{11}$/.test(id)) {
+            return {
+                plataforma: "YouTube",
+                nome: "Música do YouTube",
+                endereco: `https://www.youtube.com/embed/${id}?playsinline=1`
+            };
+        }
+
+        if (playlist && /^[a-zA-Z0-9_-]+$/.test(playlist)) {
+            return {
+                plataforma: "YouTube",
+                nome: "Playlist do YouTube",
+                endereco: `https://www.youtube.com/embed/videoseries?list=${playlist}`
+            };
+        }
+
+        throw new Error("Não consegui identificar o vídeo do YouTube.");
+    }
+
+    if (dominio === "open.spotify.com" || dominio === "spotify.com") {
+        const partes = url.pathname.split("/").filter(Boolean);
+
+        if (partes[0] && /^intl-[a-z]{2}$/i.test(partes[0])) {
+            partes.shift();
+        }
+
+        if (partes[0] === "embed") {
+            partes.shift();
+        }
+
+        const tipo = partes[0];
+        const id = partes[1];
+        const tipos = ["track", "playlist", "album", "artist", "episode", "show"];
+
+        if (!tipos.includes(tipo) || !/^[a-zA-Z0-9]{22}$/.test(id || "")) {
+            throw new Error("Link ou ID do Spotify inválido.");
+        }
+
+        return {
+            plataforma: "Spotify",
+            nome: tipo === "track" ? "Música do Spotify" : `Conteúdo do Spotify (${tipo})`,
+            endereco: `https://open.spotify.com/embed/${tipo}/${id}`
+        };
+    }
+
+    if (dominio === "soundcloud.com" || dominio === "m.soundcloud.com") {
+        return {
+            plataforma: "SoundCloud",
+            nome: "Conteúdo do SoundCloud",
+            endereco: `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.href)}&auto_play=true&visual=false&show_artwork=true&color=%239147ff`
+        };
+    }
+
+    if (dominio === "deezer.com" || dominio === "dzr.page.link") {
+        const partes = url.pathname.split("/").filter(Boolean);
+        const tipos = ["track", "album", "playlist", "episode"];
+        const indice = partes.findIndex(parte => tipos.includes(parte));
+
+        if (indice >= 0 && /^\d+$/.test(partes[indice + 1] || "")) {
+            const tipo = partes[indice];
+            const id = partes[indice + 1];
+
+            return {
+                plataforma: "Deezer",
+                nome: `Conteúdo do Deezer (${tipo})`,
+                endereco: `https://widget.deezer.com/widget/dark/${tipo}/${id}`
+            };
+        }
+
+        throw new Error("Não consegui identificar o conteúdo do Deezer.");
+    }
+
+    if (dominio === "music.apple.com") {
+        return {
+            plataforma: "Apple Music",
+            nome: "Conteúdo do Apple Music",
+            endereco: url.href.replace(
+                "https://music.apple.com/",
+                "https://embed.music.apple.com/"
+            )
+        };
+    }
+
+    if (dominio === "tidal.com" || dominio === "listen.tidal.com") {
+        return {
+            plataforma: "Tidal",
+            nome: "Conteúdo do Tidal",
+            endereco: url.href
+        };
+    }
+
+    throw new Error("Plataforma não reconhecida ou sem player compatível.");
+}
+
+/* PLAYER FIXO */
+
+function criarPlayerFixo() {
+    if (document.getElementById("maximus-music-bar")) return;
+
+    const barra = document.createElement("div");
+    barra.id = "maximus-music-bar";
+
+    barra.style.cssText = `
+        position:fixed;
+        left:16px;
+        right:16px;
+        bottom:12px;
+        z-index:99999;
+        background:#111118;
+        border:1px solid #9147ff;
+        border-radius:14px;
+        padding:10px;
+        display:flex;
+        align-items:center;
+        gap:12px;
+        box-shadow:0 0 22px #9147ff35;
+        color:white;
+        font-family:Arial,sans-serif;
+    `;
+
+    barra.innerHTML = `
+        <div style="min-width:110px;max-width:150px">
+            <strong style="display:block;color:#b98aff;font-size:12px">MAXIMUS MUSIC</strong>
+            <span id="maximus-music-name" style="font-size:11px;color:#ccc">Nenhuma música</span>
+        </div>
+
+        <div id="maximus-music-player" style="flex:1;min-width:0">
+            <span style="font-size:12px;color:#aaa">Adicione uma música no menu MAXIMUS Music.</span>
+        </div>
+
+        <button id="maximus-music-stop" type="button"
+            style="background:#9147ff;color:white;border:0;border-radius:8px;padding:10px;cursor:pointer">
+            Parar
+        </button>
+    `;
+
+    document.body.appendChild(barra);
+
+    document.getElementById("maximus-music-stop").addEventListener("click", removerMusica);
+
+    document.body.style.paddingBottom = "190px";
+}
+
+function mostrarMusicaFixa() {
+    criarPlayerFixo();
+
+    const area = document.getElementById("maximus-music-player");
+    const nome = document.getElementById("maximus-music-name");
+
+    if (!area || !nome) return;
+
+    if (!configuracoes.musica) {
+        nome.textContent = "Nenhuma música";
+        area.innerHTML = `
+            <span style="font-size:12px;color:#aaa">
+                Adicione uma música no menu MAXIMUS Music.
+            </span>
+        `;
+        return;
+    }
+
+    nome.textContent = configuracoes.musicaNome || "Tocando";
+
+    let altura = "152px";
+
+    if (configuracoes.musicaPlataforma === "YouTube") altura = "152px";
+    if (configuracoes.musicaPlataforma === "Spotify") altura = "152px";
+
+    area.innerHTML = `
+        <iframe
+            src="${escaparHTML(configuracoes.musica)}"
+            title="MAXIMUS Music Player"
+            referrerpolicy="strict-origin-when-cross-origin"
+            style="width:100%;height:${altura};border:0;border-radius:8px;background:#181820"
+            allow="autoplay; encrypted-media; clipboard-write; picture-in-picture"
+            allowfullscreen>
+        </iframe>
+    `;
+}
+
+function salvarMusica(evento) {
+    evento.preventDefault();
+
+    const entrada = document.getElementById("musica-link").value.trim();
+
+    try {
+        const player = criarPlayerMusica(entrada);
+
+        configuracoes.musica = player.endereco;
+        configuracoes.musicaNome = player.nome;
+        configuracoes.musicaPlataforma = player.plataforma;
+
+        salvarConfiguracoes();
+        mostrarMusicaFixa();
+
+        notificar(`${player.plataforma} adicionado!`);
+        mudarPagina("musica");
+    } catch (erro) {
+        notificar(erro.message, "aviso");
+    }
+}
+
+function removerMusica() {
+    configuracoes.musica = "";
+    configuracoes.musicaNome = "";
+    configuracoes.musicaPlataforma = "";
+
+    salvarConfiguracoes();
+    mostrarMusicaFixa();
+
+    notificar("Música parada.");
+    mudarPagina("musica");
+}
+
+/* PERFIL */
+
+function salvarPerfil(evento) {
+    evento.preventDefault();
+
+    const nome = document.getElementById("nome-jogador").value.trim();
+
+    if (!nome) {
+        notificar("Digite um nome válido.", "aviso");
+        return;
+    }
+
+    configuracoes.nome = nome;
+    configuracoes.inicial = nome.charAt(0).toUpperCase();
+
+    salvarConfiguracoes();
+    aplicarConfiguracoes();
+
+    notificar("Perfil atualizado!");
+    mudarPagina("perfil");
+}
+
+/* CONFIGURAÇÕES */
+
+function configurarControles() {
+    const som = document.getElementById("som");
+    const animacoes = document.getElementById("animacoes");
+    const brilho = document.getElementById("brilho");
+    const tema = document.getElementById("tema");
+    const cor = document.getElementById("cor");
+
+    if (som) som.addEventListener("change", evento => {
+        configuracoes.som = evento.target.checked;
+        salvarConfiguracoes();
+        aplicarConfiguracoes();
+        if (configuracoes.som) tocarSom("sucesso");
+    });
+
+    if (animacoes) animacoes.addEventListener("change", evento => {
+        configuracoes.animacoes = evento.target.checked;
+        salvarConfiguracoes();
+        aplicarConfiguracoes();
+        notificar("Animações atualizadas!");
+    });
+
+    if (brilho) brilho.addEventListener("change", evento => {
+        configuracoes.brilho = evento.target.checked;
+        salvarConfiguracoes();
+        aplicarConfiguracoes();
+        notificar("Brilho atualizado!");
+    });
+
+    if (tema) tema.addEventListener("change", evento => {
+        configuracoes.tema = evento.target.checked ? "claro" : "escuro";
+        salvarConfiguracoes();
+        aplicarConfiguracoes();
+        notificar("Tema atualizado!");
+    });
+
+    if (cor) cor.addEventListener("change", evento => {
+        configuracoes.cor = evento.target.value;
+        salvarConfiguracoes();
+        aplicarConfiguracoes();
+        notificar("Cor atualizada!");
+    });
+}
+
+/* BIBLIOTECA DE JOGOS */
+
+function abrirJogo(nome) {
+    const jogo = jogosOriginais.find(item => item.id === nome);
+
+    if (!jogo) {
+        notificar("Jogo não encontrado.", "aviso");
+        return;
+    }
+
+    window.open(jogo.endereco, "_blank", "noopener,noreferrer");
+    notificar("Abrindo página oficial do jogo!");
+}
+
+function abrirJogoPersonalizado(id) {
+    const jogo = configuracoes.jogosPersonalizados.find(item => item.id === id);
+
+    if (!jogo) {
+        notificar("Jogo não encontrado.", "aviso");
+        return;
+    }
+
+    const endereco = validarEndereco(jogo.endereco);
+
+    if (!endereco) {
+        notificar("O endereço deste jogo não é válido.", "aviso");
+        return;
+    }
+
+    window.open(endereco, "_blank", "noopener,noreferrer");
+    notificar(`Abrindo ${jogo.nome}!`);
+}
+
+function adicionarJogo(evento) {
+    evento.preventDefault();
+
+    const nome = document.getElementById("jogo-nome").value.trim();
+    const descricao = document.getElementById("jogo-descricao").value.trim();
+    const enderecoDigitado = document.getElementById("jogo-link").value.trim();
+    const imagemDigitada = document.getElementById("jogo-imagem").value.trim();
+
+    const endereco = validarEndereco(enderecoDigitado);
+
+    if (!nome || !descricao || !endereco) {
+        notificar("Preencha os campos e informe um link válido.", "aviso");
+        return;
+    }
+
+    let imagem = "";
+
+    if (imagemDigitada) {
+        imagem = validarEndereco(imagemDigitada);
+
+        if (!imagem) {
+            notificar("O endereço da capa não é válido.", "aviso");
+            return;
+        }
+    }
+
+    configuracoes.jogosPersonalizados.push({
+        id: Date.now().toString(),
+        nome,
+        descricao,
+        endereco,
+        imagem
+    });
+
+    salvarConfiguracoes();
+    notificar("Jogo adicionado à biblioteca!");
+    mudarPagina("jogos");
+}
+
+function excluirJogo(id) {
+    configuracoes.jogosPersonalizados =
+        configuracoes.jogosPersonalizados.filter(jogo => jogo.id !== id);
+
+    salvarConfiguracoes();
+    notificar("Jogo removido da biblioteca.");
+    mudarPagina("jogos");
+}
+
+function renderizarJogos() {
+    const originais = jogosOriginais.map(jogo => `
+        <article class="game-card">
+            <div class="game-art ${jogo.classe}">
+                <i data-lucide="${jogo.icone}"></i>
+            </div>
+            <div class="game-info">
+                <h3>${escaparHTML(jogo.nome)}</h3>
+                <p>${escaparHTML(jogo.descricao)}</p>
+                <button class="action-button" onclick="abrirJogo('${jogo.id}')">
+                    Abrir ${escaparHTML(jogo.nome)}
+                </button>
+            </div>
+        </article>
+    `).join("");
+
+    const personalizados = configuracoes.jogosPersonalizados.map(jogo => `
+        <article class="game-card">
+            <div class="game-art" style="
+                background: ${jogo.imagem
+                    ? `linear-gradient(#0003,#0005), url('${escaparHTML(jogo.imagem)}') center/cover`
+                    : "linear-gradient(135deg, #302047, #9147ff)"};
+            ">
+                ${jogo.imagem ? "" : '<i data-lucide="gamepad-2"></i>'}
+            </div>
+            <div class="game-info">
+                <h3>${escaparHTML(jogo.nome)}</h3>
+                <p>${escaparHTML(jogo.descricao)}</p>
+                <button class="action-button"
+                    onclick="abrirJogoPersonalizado('${escaparHTML(jogo.id)}')">
+                    Abrir jogo
+                </button>
+                <button class="delete-button" style="width:100%;margin-top:9px"
+                    onclick="excluirJogo('${escaparHTML(jogo.id)}')">
+                    Remover jogo
+                </button>
+            </div>
+        </article>
+    `).join("");
+
+    return originais + personalizados;
+}
+
+/* PÁGINAS */
+
+function mudarPagina(pagina) {
+    const conteudo = document.getElementById("conteudo");
+    const titulo = document.getElementById("titulo-pagina");
+
+    if (!conteudo || !titulo) return;
+
+    const nomes = {
+        inicio: "Início",
+        jogos: "Jogos",
+        perfil: "Meu perfil",
+        config: "Configurações",
+        aparencia: "Aparência",
+        musica: "MAXIMUS Music"
+    };
+
+    titulo.textContent = nomes[pagina] || "Início";
+
+    document.querySelectorAll(".menu-button").forEach(botao => {
+        botao.classList.toggle("ativo", botao.dataset.page === pagina);
+    });
+
+    tocarSom("pagina");
+
+    if (pagina === "inicio") {
+        const totalJogos = jogosOriginais.length + configuracoes.jogosPersonalizados.length;
+
+        conteudo.innerHTML = `
+            <section class="banner">
+                <span class="banner-label">MAXIMUS COMMUNITY</span>
+                <h1>QUEM NÃO XITA,<br><span>NÃO BRILHA.</span></h1>
+                <p>Seu espaço gamer começa aqui.</p>
+            </section>
+
+            <div class="section-heading"><h2>Visão geral</h2><p>MAXIMUS 3.0</p></div>
+
+            <div class="cards">
+                <div class="card">
+                    <div class="card-topo">Jogos <i data-lucide="gamepad-2"></i></div>
+                    <h2>${totalJogos}</h2><p>Jogos na biblioteca</p>
+                </div>
+                <div class="card">
+                    <div class="card-topo">Sistema <i data-lucide="activity"></i></div>
+                    <h2>Online</h2><p>Painel funcionando</p>
+                </div>
+                <div class="card">
+                    <div class="card-topo">Versão <i data-lucide="layers"></i></div>
+                    <h2>3.0</h2><p>Nova biblioteca gamer</p>
+                </div>
+            </div>
+
+            <div class="section-heading">
+                <h2>Meus blocos</h2>
+                <p>${configuracoes.blocos.length} personalizados</p>
+            </div>
+
+            <div class="cards">${renderizarBlocos()}</div>
+
+            <div class="section-heading"><h2>Criar novo bloco</h2></div>
+
+            <form class="form-card" id="bloco-form">
+                <label for="bloco-titulo">Nome do bloco</label>
+                <input id="bloco-titulo" maxlength="35" placeholder="Ex.: Meu espaço" required>
+                <label for="bloco-texto">Descrição</label>
+                <input id="bloco-texto" maxlength="100" placeholder="Escreva uma descrição..." required>
+                <button class="action-button" type="submit">Criar bloco</button>
+            </form>
+        `;
+
+        document.getElementById("bloco-form").addEventListener("submit", adicionarBloco);
+    }
+
+    else if (pagina === "jogos") {
+        const totalJogos = jogosOriginais.length + configuracoes.jogosPersonalizados.length;
+
+        conteudo.innerHTML = `
+            <div class="section-heading">
+                <h2>Biblioteca de jogos</h2>
+                <p>${totalJogos} jogos</p>
+            </div>
+
+            <div class="games-grid">
+                ${renderizarJogos()}
+            </div>
+
+            <div class="section-heading">
+                <h2>Adicionar novo jogo</h2>
+                <p>Personalize sua biblioteca</p>
+            </div>
+
+            <form class="form-card" id="jogo-form">
+                <h3>Novo jogo</h3>
+
+                <label for="jogo-nome">Nome do jogo</label>
+                <input id="jogo-nome" maxlength="35"
+                    placeholder="Ex.: GTA V" required>
+
+                <label for="jogo-descricao">Descrição</label>
+                <input id="jogo-descricao" maxlength="100"
+                    placeholder="Escreva uma descrição..." required>
+
+                <label for="jogo-link">Link para abrir o jogo</label>
+                <input id="jogo-link" type="url"
+                    placeholder="https://exemplo.com" required>
+
+                <label for="jogo-imagem">Link da capa (opcional)</label>
+                <input id="jogo-imagem" type="url"
+                    placeholder="https://exemplo.com/capa.jpg">
+
+                <p class="help-text">
+                    Você pode adicionar uma capa usando o endereço de uma imagem online.
+                </p>
+
+                <button class="action-button" type="submit">
+                    <i data-lucide="plus"></i> Adicionar à biblioteca
+                </button>
+            </form>
+        `;
+
+        document.getElementById("jogo-form").addEventListener("submit", adicionarJogo);
+    }
+
+    else if (pagina === "perfil") {
+        conteudo.innerHTML = `
+            <div class="section-heading"><h2>Meu perfil</h2><p>Personalize sua conta</p></div>
+
+            <div class="profile-card">
+                <div class="profile-avatar" id="profile-avatar">
+                    ${configuracoes.foto
+                        ? `<img src="${configuracoes.foto}" alt="Foto de perfil">`
+                        : escaparHTML(configuracoes.inicial)}
+                </div>
+                <div>
+                    <h2>${escaparHTML(configuracoes.nome)}</h2>
+                    <p>Jogador MAXIMUS · Online</p>
+                </div>
+            </div>
+
+            <form class="form-card" id="perfil-form">
+                <h3>Editar perfil</h3>
+                <label for="nome-jogador">Seu nome</label>
+                <input id="nome-jogador" maxlength="22" value="${escaparHTML(configuracoes.nome)}" required>
+                <button class="action-button" type="submit">Salvar nome</button>
+            </form>
+
+            <div class="form-card">
+                <h3>Minha foto de perfil</h3>
+                <p class="help-text">Envie uma imagem JPG, PNG ou WEBP de até 2 MB.</p>
+                <label class="upload-button" for="foto-upload">Escolher foto do computador</label>
+                <input class="file-input" id="foto-upload" type="file" accept="image/*">
+                <button class="delete-button" id="remover-foto" type="button">Remover foto</button>
+            </div>
+        `;
+
+        document.getElementById("perfil-form").addEventListener("submit", salvarPerfil);
+        document.getElementById("foto-upload").addEventListener("change", escolherFotoPerfil);
+        document.getElementById("remover-foto").addEventListener("click", removerFotoPerfil);
+    }
+
+    else if (pagina === "aparencia") {
+        const opcoes = [
+            ["padrao", "Original"],
+            ["roxo", "Roxo"],
+            ["azul", "Azul"],
+            ["rosa", "Rosa"],
+            ["verde", "Verde"],
+            ["noite", "Noite"]
+        ];
+
+        conteudo.innerHTML = `
+            <div class="section-heading"><h2>Editor de aparência</h2><p>Personalize seu MAXIMUS</p></div>
+
+            <div class="form-card">
+                <h3>Planos de fundo prontos</h3>
+                <div class="wallpaper-grid">
+                    ${opcoes.map(([id, nome]) => `
+                        <div class="wallpaper-option ${configuracoes.fundo === id ? "selecionado" : ""}"
+                            style="background:${fundos[id] || "#15151e"}"
+                            onclick="selecionarFundo('${id}')">
+                            <span>${nome}</span>
+                        </div>
+                    `).join("")}
+                </div>
+            </div>
+
+            <div class="form-card">
+                <h3>Usar imagem do computador</h3>
+                <p class="help-text">Envie uma imagem de até 2 MB.</p>
+                <label class="upload-button" for="fundo-upload">Escolher imagem</label>
+                <input class="file-input" id="fundo-upload" type="file" accept="image/*">
+            </div>
+
+            <form class="form-card" id="fundo-url-form">
+                <h3>Usar imagem por URL</h3>
+                <label for="fundo-url">Endereço da imagem</label>
+                <input id="fundo-url" type="url" placeholder="https://exemplo.com/imagem.jpg">
+                <button class="action-button" type="submit">Aplicar imagem</button>
+            </form>
+
+            <div class="form-card">
+                <h3>Restaurar aparência</h3>
+                <button class="delete-button" id="reset-fundo" type="button">Restaurar fundo original</button>
+            </div>
+        `;
+
+        document.getElementById("fundo-upload").addEventListener("change", escolherFundo);
+        document.getElementById("fundo-url-form").addEventListener("submit", usarFundoURL);
+        document.getElementById("reset-fundo").addEventListener("click", removerFundo);
+    }
+
+    else if (pagina === "musica") {
+        conteudo.innerHTML = `
+            <div class="section-heading">
+                <h2>MAXIMUS Music</h2>
+                <p>Sua música, seu estilo</p>
+            </div>
+
+            <div class="form-card">
+                <h3>Player em segundo plano</h3>
+                <p class="help-text">
+                    Seu player fica na barra inferior e continua ativo enquanto você troca de página.
+                </p>
+                <p class="help-text">
+                    Música atual: ${escaparHTML(configuracoes.musicaNome || "Nenhuma")}
+                </p>
+                <p class="help-text">
+                    Plataforma: ${escaparHTML(configuracoes.musicaPlataforma || "Nenhuma")}
+                </p>
+            </div>
+
+            <form class="form-card" id="musica-form">
+                <h3>Adicionar música ou playlist</h3>
+                <label for="musica-link">Link ou ID</label>
+                <input id="musica-link" type="text"
+                    placeholder="Cole aqui o link da música" required>
+                <button class="action-button" type="submit">Adicionar ao player</button>
+            </form>
+
+            <div class="form-card">
+                <h3>Formatos de ID</h3>
+                <p class="help-text">YouTube: yt:ID_DO_VIDEO</p>
+                <p class="help-text">Spotify: sp:ID_DA_MUSICA</p>
+                <p class="help-text">Deezer: dz:ID_DA_FAIXA</p>
+                <p class="help-text">SoundCloud: use o link da música.</p>
+                <p class="help-text">Apple Music e Tidal: use o link compartilhado.</p>
+            </div>
+        `;
+
+        document.getElementById("musica-form").addEventListener("submit", salvarMusica);
+    }
+
+    else if (pagina === "config") {
+        conteudo.innerHTML = `
+            <div class="section-heading"><h2>Configurações</h2><p>Preferências do painel</p></div>
+
+            <div class="setting">
+                <div><strong>Efeitos sonoros</strong><p>Sons ao clicar e navegar.</p></div>
+                <input type="checkbox" id="som" ${configuracoes.som ? "checked" : ""}>
+            </div>
+
+            <div class="setting">
+                <div><strong>Animações</strong><p>Movimentos e transições.</p></div>
+                <input type="checkbox" id="animacoes" ${configuracoes.animacoes ? "checked" : ""}>
+            </div>
+
+            <div class="setting">
+                <div><strong>Brilho roxo</strong><p>Efeitos luminosos nos cartões.</p></div>
+                <input type="checkbox" id="brilho" ${configuracoes.brilho ? "checked" : ""}>
+            </div>
+
+            <div class="setting">
+                <div><strong>Tema claro</strong><p>Alterar as cores do painel.</p></div>
+                <input type="checkbox" id="tema" ${configuracoes.tema === "claro" ? "checked" : ""}>
+            </div>
+
+            <div class="form-card">
+                <h3>Cor principal</h3>
+                <label for="cor">Escolha uma cor</label>
+                <select id="cor">
+                    <option value="#9147ff">Roxo MAXIMUS</option>
+                    <option value="#2878ff">Azul</option>
+                    <option value="#e34bba">Rosa</option>
+                    <option value="#19a879">Verde</option>
+                    <option value="#e18b32">Laranja</option>
+                </select>
+            </div>
+
+            <div class="form-card">
+                <h3>Personalização</h3>
+                <button class="action-button" id="abrir-aparencia" type="button">Abrir editor de aparência</button>
+            </div>
+        `;
+
+        document.getElementById("cor").value = configuracoes.cor;
+        configurarControles();
+
+        document.getElementById("abrir-aparencia").addEventListener(
+            "click",
+            () => mudarPagina("aparencia")
+        );
+    }
+
+    if (window.lucide) lucide.createIcons();
+
+    aplicarConfiguracoes();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* MENU DE MÚSICA */
+
+function adicionarMenuMusica() {
+    const perfil = document.querySelector(".sidebar-profile");
+
+    if (!perfil || document.querySelector('[data-page="musica"]')) return;
+
+    const botao = document.createElement("button");
+
+    botao.className = "menu-button";
+    botao.dataset.page = "musica";
+    botao.innerHTML = `<i data-lucide="music-2"></i><span>MAXIMUS Music</span>`;
+
+    perfil.parentNode.insertBefore(botao, perfil);
+
+    if (window.lucide) lucide.createIcons();
+}
+
+/* EVENTOS GERAIS */
+
+document.addEventListener("click", evento => {
+    const botao = evento.target.closest(".menu-button");
+
+    if (botao && botao.dataset.page) {
+        mudarPagina(botao.dataset.page);
+    }
+});
+
+const botaoSom = document.getElementById("sound-button");
+
+if (botaoSom) {
+    botaoSom.addEventListener("click", () => {
+        configuracoes.som = !configuracoes.som;
+        salvarConfiguracoes();
+        aplicarConfiguracoes();
+
+        if (configuracoes.som) tocarSom("sucesso");
+    });
+}
+
+const botaoNotificacao = document.getElementById("notification-button");
+
+if (botaoNotificacao) {
+    botaoNotificacao.addEventListener("click", mostrarNotificacoes);
+}
+
+/* INICIALIZAÇÃO */
+
+window.addEventListener("DOMContentLoaded", () => {
+    adicionarMenuMusica();
+    criarPlayerFixo();
+    mostrarMusicaFixa();
+
+    aplicarConfiguracoes();
+    atualizarRelogio();
+
+    setInterval(atualizarRelogio, 1000);
+
+    mudarPagina("inicio");
+
+    setTimeout(() => {
+        const loading = document.getElementById("loading");
+
+        if (loading) {
+            loading.style.opacity = "0";
+
+            setTimeout(() => {
+                loading.style.display = "none";
+            }, 500);
+        }
+    }, 1500);
+});
