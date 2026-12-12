@@ -5,8 +5,8 @@
 
 /* 1) COLE AQUI OS DADOS DO SEU PROJETO NO SUPABASE */
 
-const SUPABASE_URL = "https://vzzinranfpgemyrqzcim.supabase.co";
-const SUPABASE_CHAVE = "sb_publishable_hPyeT0sykd-t91FY2308IA_XPMhO3k4";
+const SUPABASE_URL = "COLE_AQUI_A_PROJECT_URL";
+const SUPABASE_CHAVE = "COLE_AQUI_A_CHAVE_ANON_OU_PUBLISHABLE";
 
 /* O Supabase exige um e-mail por trás da conta.
    O painel cria um e-mail interno a partir do nome de usuário.

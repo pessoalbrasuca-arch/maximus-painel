@@ -4,94 +4,260 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b0b10">
-    <title>MAXIMUS 2.1</title>
+    <title>Control Center 2.1</title>
 
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 
 <body>
 
+    <!-- TELA DE LOGIN E CADASTRO -->
+    <div id="auth-screen" hidden>
+
+        <div class="auth-card">
+
+            <div class="auth-logo">
+                <div class="auth-shield">
+                    <i data-lucide="shield"></i>
+                </div>
+
+                <h1>CONTROL CENTER <span>2.1</span></h1>
+                <p>SUA CENTRAL GAMER</p>
+            </div>
+
+            <!-- LOGIN -->
+            <form id="login-form" class="auth-form">
+
+                <h2>Bem-vindo de volta</h2>
+                <p>Entre na sua conta para continuar.</p>
+
+                <label for="login-username">Nome de usuário</label>
+                <div class="auth-input">
+                    <i data-lucide="user"></i>
+                    <input
+                        type="text"
+                        id="login-username"
+                        placeholder="Seu nome de usuário"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+
+                <label for="login-password">Senha</label>
+                <div class="auth-input">
+                    <i data-lucide="lock"></i>
+                    <input
+                        type="password"
+                        id="login-password"
+                        placeholder="Sua senha"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <p class="auth-message" id="login-message"></p>
+
+                <button type="submit" class="auth-submit" id="login-submit">
+                    Entrar na conta
+                    <i data-lucide="arrow-right"></i>
+                </button>
+
+                <p class="auth-switch">
+                    Ainda não tem uma conta?
+                    <button type="button" id="show-register">
+                        Criar conta
+                    </button>
+                </p>
+
+            </form>
+
+            <!-- CRIAÇÃO DE CONTA -->
+            <form id="register-form" class="auth-form" hidden>
+
+                <h2>Criar sua conta</h2>
+                <p>Preencha os dados para começar.</p>
+
+                <label for="register-username">Nome de usuário</label>
+                <div class="auth-input">
+                    <i data-lucide="user"></i>
+                    <input
+                        type="text"
+                        id="register-username"
+                        placeholder="Letras, números e _ (3 a 20)"
+                        autocomplete="username"
+                        minlength="3"
+                        maxlength="20"
+                        required
+                    >
+                </div>
+
+                <label for="register-password">Senha</label>
+                <div class="auth-input">
+                    <i data-lucide="lock"></i>
+                    <input
+                        type="password"
+                        id="register-password"
+                        placeholder="Crie uma senha (mín. 8)"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+                </div>
+
+                <label for="register-confirm-password">Confirmar senha</label>
+                <div class="auth-input">
+                    <i data-lucide="lock-keyhole"></i>
+                    <input
+                        type="password"
+                        id="register-confirm-password"
+                        placeholder="Digite a senha novamente"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+                </div>
+
+                <p class="auth-message" id="register-message"></p>
+
+                <button type="submit" class="auth-submit" id="register-submit">
+                    Criar minha conta
+                    <i data-lucide="arrow-right"></i>
+                </button>
+
+                <p class="auth-switch">
+                    Já possui uma conta?
+                    <button type="button" id="show-login">
+                        Fazer login
+                    </button>
+                </p>
+
+            </form>
+
+            <div class="auth-footer">
+                CONTROL CENTER 2.1 · SISTEMA DE CONTAS
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- CARREGAMENTO -->
     <div id="loading">
-        <div class="loading-logo">MAXIMUS<span>.</span></div>
+        <div class="loading-logo">CONTROL CENTER<span>.</span></div>
         <div class="loader"></div>
         <p>INICIALIZANDO SISTEMA</p>
     </div>
 
-    <aside class="sidebar">
-        <div class="logo">MAXIMUS<span>.</span></div>
-        <div class="version">CONTROL CENTER 2.1</div>
+    <!-- APLICATIVO -->
+    <div id="app-shell" hidden>
 
-        <p class="menu-label">MENU PRINCIPAL</p>
+        <aside class="sidebar">
 
-        <button class="menu-button" data-page="inicio">
-            <i data-lucide="layout-dashboard"></i>
-            <span>Início</span>
-        </button>
+            <div class="logo">CONTROL CENTER<span>.</span></div>
+            <div class="version">CONTROL CENTER 2.1</div>
 
-        <button class="menu-button" data-page="jogos">
-            <i data-lucide="gamepad-2"></i>
-            <span>Jogos</span>
-        </button>
+            <p class="menu-label">MENU PRINCIPAL</p>
 
-        <button class="menu-button" data-page="perfil">
-            <i data-lucide="user-round"></i>
-            <span>Meu perfil</span>
-        </button>
+            <button class="menu-button" data-page="inicio">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Início</span>
+            </button>
 
-        <button class="menu-button" data-page="config">
-            <i data-lucide="settings"></i>
-            <span>Configurações</span>
-        </button>
+            <button class="menu-button" data-page="jogos">
+                <i data-lucide="gamepad-2"></i>
+                <span>Jogos</span>
+            </button>
 
-        <div class="sidebar-profile">
-            <div class="avatar" id="sidebar-avatar">J</div>
-            <div class="profile-small">
-                <strong id="sidebar-name">Jogador</strong>
-                <small>Conta MAXIMUS</small>
-            </div>
-            <span class="online-dot"></span>
-        </div>
-    </aside>
+            <button class="menu-button" data-page="voice">
+                <i data-lucide="headphones"></i>
+                <span>Voice</span>
+            </button>
 
-    <main class="conteudo">
+            <button class="menu-button" data-page="perfil">
+                <i data-lucide="user-round"></i>
+                <span>Meu perfil</span>
+            </button>
 
-        <header class="topbar">
-            <div>
-                <h2 id="titulo-pagina">Início</h2>
-                <p>MAXIMUS / CONTROL CENTER</p>
-            </div>
+            <button class="menu-button" data-page="config">
+                <i data-lucide="settings"></i>
+                <span>Configurações</span>
+            </button>
 
-            <div class="topbar-actions">
-                <div class="clock">
-                    <i data-lucide="clock"></i>
-                    <span id="clock">00:00:00</span>
+            <div class="sidebar-profile">
+                <div class="avatar" id="sidebar-avatar">J</div>
+
+                <div class="profile-small">
+                    <strong id="sidebar-name">Jogador</strong>
+                    <small>Conta Control Center</small>
                 </div>
 
-                <button class="icon-button" id="sound-button"
-                    title="Ativar ou desativar sons">
-                    <i data-lucide="volume-2"></i>
-                </button>
-
-                <button class="icon-button" id="notification-button"
-                    title="Notificações">
-                    <i data-lucide="bell"></i>
-                    <span class="notification-dot"></span>
-                </button>
-
-                <div class="system-status">
-                    <span class="bolinha"></span>
-                    ONLINE
-                </div>
+                <span class="online-dot"></span>
             </div>
-        </header>
 
-        <section id="conteudo"></section>
+        </aside>
 
-    </main>
+        <main class="conteudo">
+
+            <header class="topbar">
+
+                <div>
+                    <h2 id="titulo-pagina">Início</h2>
+                    <p>CONTROL CENTER 2.1</p>
+                </div>
+
+                <div class="topbar-actions">
+
+                    <div class="clock">
+                        <i data-lucide="clock"></i>
+                        <span id="clock">00:00:00</span>
+                    </div>
+
+                    <button
+                        class="icon-button"
+                        id="sound-button"
+                        title="Ativar ou desativar sons"
+                    >
+                        <i data-lucide="volume-2"></i>
+                    </button>
+
+                    <button
+                        class="icon-button"
+                        id="notification-button"
+                        title="Notificações"
+                    >
+                        <i data-lucide="bell"></i>
+                        <span class="notification-dot"></span>
+                    </button>
+
+                    <button
+                        class="icon-button"
+                        id="logout-button"
+                        title="Sair da conta"
+                    >
+                        <i data-lucide="log-out"></i>
+                    </button>
+
+                    <div class="system-status">
+                        <span class="bolinha"></span>
+                        ONLINE
+                    </div>
+
+                </div>
+
+            </header>
+
+            <section id="conteudo"></section>
+
+        </main>
+
+    </div>
 
     <div id="toast-container"></div>
 
     <script src="script.js"></script>
+    <script src="auth.js"></script>
+
 </body>
 </html>
